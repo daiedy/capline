@@ -1,0 +1,16 @@
+{
+  "name": "capline",
+  "owner": {
+    "name": "daiedy"
+  },
+  "metadata": {
+    "description": "The capline plugin: an agentic delivery pipeline for SAP CAP and Fiori projects."
+  },
+  "plugins": [
+    {
+      "name": "capline",
+      "source": "./plugins/capline",
+      "description": "Agentic delivery pipeline for SAP CAP and Fiori projects. Extraction in progress: not installable yet."
+    }
+  ]
+}
