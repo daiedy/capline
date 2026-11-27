@@ -1,6 +1,6 @@
 # Pipeline plugin extraction
 
-Working record of issue #65 `pipeline-plugin-repo`: moving the agentic pipeline out of this repository into a Claude Code plugin for SAP CAP and Fiori. The issue is done by hand, without `/spec` and `/feature`; this folder holds what its steps produced. It moves to the plugin repository when that exists.
+Working record of the extraction of the agentic pipeline out of daiedy/Test_CAP (issue 65 there, `pipeline-plugin-repo`) into this repository. The issue is done by hand, without the pipeline's own `/spec` and `/feature`; this folder holds what its first steps produced. The paths inside the documents are those of the source project at the time of the audit.
 
 | File | Step of the issue | Content |
 |---|---|---|
@@ -9,16 +9,17 @@ Working record of issue #65 `pipeline-plugin-repo`: moving the agentic pipeline 
 | `KNOWLEDGE.md` | 2 | Where each ADR and each pattern row goes |
 | `SPIKE.md` | 3 | What a trial plugin showed about the points the documentation leaves open |
 
-## Status on 2026-11-20
+## Status on 2026-11-27
 
 | Step | State |
 |---|---|
 | 1. Semantic audit | Done, with the limits named in `AUDIT.md` |
 | 2. Sort the knowledge | Done at the level of whole ADRs and pattern rows; the rewrite of the rows is part of step 4 |
 | 3. Trial plugin | Done; three points left open in `SPIKE.md` |
-| 4. Remove the application names | Done in this repository on the branch `chore/pipeline-app-neutral` (ADR-0033): placeholders in the agents, skills and rules, names from `docs/registry`, `.claude/pipeline.json` for the wiki rule areas, templates on the Orders example, a ratchet test |
-| 5. Create the repository | Not started; decided: private during the extraction, public from the first working version, Apache-2.0 after the rights check. Name decided on 2026-11-20: `capline` for the repository and the plugin. Waits for the decision on the git history |
-| 6 to 10 | Not started |
+| 4. Remove the application names | Done in the source project (ADR-0033) |
+| 5. Create the repository | Done on 2026-11-20: this repository, private, a fresh history from `ea7ed81` of the source project |
+| 6. Adapt the code to life in a plugin | Done on 2026-11-27 (ADR-0034): two roots, `hooks/hooks.json`, agent roles, the `capline` command, switches in `.claude/pipeline.json`, the CAP runtime from the project, tests on a pinned sample project |
+| 7 to 10 | Not started; see the README of the repository |
 
 Decided with the user on 2026-11-20: the first version keeps this project's defaults and opens three switches (languages, test command, tracker), with a warning where a project differs; CI gets the pipeline scripts by a checkout of the plugin repository at a tag (`AUDIT.md`, finding 1).
 

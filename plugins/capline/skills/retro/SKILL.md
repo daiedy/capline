@@ -18,22 +18,24 @@ Knowledge (documentation or MCP was insufficient), rules (a rule was missing or 
 
 ## 3. Assign a destination to every lesson
 
+First decide whose lesson it is. A lesson about this project (its model, its code, its habits) lands in the project's own files, the rows below. A lesson about the stack or about the pipeline itself (a hook, a check, an agent prompt, a skill, a rule or a pattern every CAP project would want) is not edited here: the plugin's files are replaced on every update. File it for the plugin, section 4.
+
 | The lesson is about | Destination | Result |
 |---|---|---|
-| Something a machine can check (a file shape, a command, a version) | `scripts/hooks/post-edit.mjs`, `test/`, a step in `test-all` | the check runs on every edit or commit |
+| Something a machine can check (a file shape, a command, a version) | a test in `test/`, or a switch or a path in `.claude/pipeline.json` | the check runs on every test run or edit |
 | How to do things in files of one type | `.claude/rules/<type>.md` or a row in `docs/architecture/PATTERNS.md` | loaded automatically when such a file is touched |
-| A step of one role's procedure | one imperative line in the agent prompt `.claude/agents/<role>.md`, without a date or a story (the story stays in CHANGELOG; a pointer `(CHANGELOG YYYY-MM-DD)` is allowed) | the role does it every time; `test/prompt-budget.test.js` rejects a dated story |
+| A step of one role's procedure in this project | one imperative line in a project rule `.claude/rules/<type>.md` or in `CLAUDE.md`, without a date or a story (the story stays in CHANGELOG; a pointer `(CHANGELOG YYYY-MM-DD)` is allowed) | every role reads it |
 | A decision between alternatives | ADR in `docs/decisions/` and a PATTERNS row | the choice is fixed |
 | Waiting for an upstream fix | stays in LESSONS with `Pending upstream` and the package/version to watch | `upstream-check` reports when it changes |
 | History only | `docs/CHANGELOG.md` or the feature SUMMARY | removed from LESSONS |
 
 ## 4. Apply the transfers
 
-Edit the destination. `.claude/**` and `scripts/hooks/**` are protected: apply with `PIPELINE_ALLOW_PROTECTED=1` only when the user asked for the retro, otherwise show the diff and wait. After a hook change run the smoke test (pipe a sample JSON into the hook) and `node --check`. A prompt, rule or skill that grew fails `test/prompt-budget.test.js`; when the growth is the decision, run `node tools/prompt-budget.mjs --record` and put the new size into the CHANGELOG line (ADR-0018). Then review `.claude/agent-memory/<role>/`: every topic names the ADR or mechanism it depends on; delete a topic whose ADR is superseded, together with its index line.
+Edit the destination. `.claude/**` is protected: apply with `PIPELINE_ALLOW_PROTECTED=1` only when the user asked for the retro, otherwise show the diff and wait. A lesson for the plugin becomes an issue in the plugin's repository (`repository` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`): what happened, the evidence (the report, the log path, the red check), the destination you would choose. Show the text to the user before `gh issue create --repo <repository>`; the entry stays in LESSONS as `Pending plugin #N`. Then review `.claude/agent-memory/<role>/`: every topic names the ADR or mechanism it depends on; delete a topic whose ADR is superseded, together with its index line.
 
 ## 5. Rewrite LESSONS
 
-Remove every transferred entry. For each remaining entry write one line: date, title, status `Pending <destination>` or `Pending upstream <package>`, and the reason it is not transferred yet. The file holds only such one-line entries; its shape is the limit, not a line count (ADR-0018).
+Remove every transferred entry. For each remaining entry write one line: date, title, status `Pending <destination>`, `Pending plugin #N` or `Pending upstream <package>`, and the reason it is not transferred yet. The file holds only such one-line entries; its shape is the limit, not a line count (ADR-0018).
 
 ## 6. Update STATE
 

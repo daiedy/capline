@@ -2,7 +2,7 @@
 
 An agentic delivery pipeline for SAP CAP and Fiori projects, packaged as a Claude Code plugin.
 
-**Status: extraction in progress. The plugin is not installable yet.** This repository holds the pipeline files as they run in their source project, laid out as a plugin. The steps that make them work from a plugin are listed below.
+**Status: the plugin loads and its hooks, agents and command work from the plugin folder. It is not ready to install into a project yet: the install command, which writes a project's own files, does not exist.** The steps are listed below.
 
 ## What the pipeline does
 
@@ -15,7 +15,7 @@ The plugin is tied to this stack on purpose. It is meant to attach to an existin
 
 ## Where it comes from
 
-The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), a small CAP and Fiori Elements application used as its testbed. This repository starts with a fresh history from commit `ea7ed81` of that repository (pull request 72, CI green). The earlier history, the application and the records of the features built with the pipeline stay there.
+The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), a small CAP and Fiori Elements application used as its testbed. This repository starts with a fresh history from commit `ea7ed81` of that repository. The earlier history, the application and the records of the features built with the pipeline stay there.
 
 ## Layout
 
@@ -24,14 +24,69 @@ The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), 
 | `.claude-plugin/marketplace.json` | The marketplace with one plugin |
 | `plugins/capline/` | The plugin |
 | `plugins/capline/agents/`, `skills/` | 11 role agents and 13 skills |
-| `plugins/capline/scripts/` | Hook scripts, their libraries and the command line tools (wiki, registry, metrics, backlog) |
+| `plugins/capline/hooks/hooks.json` | The hook wiring |
+| `plugins/capline/scripts/` | Hook scripts, their libraries and the tools behind the command |
+| `plugins/capline/bin/capline` | The command line of the pipeline |
 | `plugins/capline/templates/` | Reference files for new code and for the feature documents |
 | `plugins/capline/rules/` | Path rules. A plugin cannot load them; the install command will copy them into a project |
-| `plugins/capline/project/` | What a project needs beside the plugin, as it is in the source project: the hook wiring (`settings.json`) and the MCP servers (`mcp.json`) |
+| `plugins/capline/project/` | What a project needs beside the plugin: its settings and its MCP servers, as the source project has them |
 | `test/` | The tests of the scripts and hooks |
+| `tools/` | Tools of this repository, not of the plugin |
 | `docs/decisions/` | The decision records of the pipeline |
 | `docs/extraction/` | The record of the extraction: the audit of every rule, the sorting of the knowledge, the trial plugin |
 | `docs/metrics/` | Definitions of the cost and time metrics |
+
+## The command
+
+Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A terminal or a CI job calls it by path: `node <checkout>/plugins/capline/bin/capline <command>`, with the project as the working directory.
+
+| Command | What it does |
+|---|---|
+| `capline wiki <find\|related\|for-path\|next-id\|confirm\|audit\|export>` | Look up and audit the business-rules wiki |
+| `capline registry` | Regenerate `docs/registry`, the API documents and the generated wiki files |
+| `capline check-docs [--fix]` | Check that the generated documents are fresh |
+| `capline backlog <list\|create\|prio\|blocked-by\|status\|close>` | The backlog queue |
+| `capline metrics <session\|feature\|context\|compare\|record>` | Cost, time and context of a session or a feature |
+| `capline brief`, `check-feature`, `prune-feature` | The documents of a feature |
+| `capline watch-releases` | New releases of the upstream dependencies |
+
+## Project configuration
+
+A project sets its switches in `.claude/pipeline.json`. Every key is optional; a value of the wrong kind is reported at session start and falls back to the default, so a mistake never switches a gate off. The folder `.claude/` is a protected path: an agent cannot change the file.
+
+```json
+{
+  "wiki":      { "areas": ["ORDERS", "BILLING"] },
+  "languages": ["en", "de"],
+  "test":      { "command": "npm test", "timeoutMinutes": 10 },
+  "tracker":   "github",
+  "gates":     { "read-gate": false, "stop-gate.tests": false, "checks.cyrillic": false },
+  "protected": { "add": ["chart/**"], "remove": ["mta.yaml"] }
+}
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `wiki.areas` | Business areas of a rule id `BR-<AREA>-NNN` | Only the built-in `ACCESS` |
+| `languages` | Text bundles kept in step, the base one first | The bundles that exist beside the base one |
+| `test` | The test run before a session ends: its command and time limit, or `false` | `npm test` within 10 minutes, where `test/` holds test files |
+| `tracker` | Where the backlog lives: `github` or `none` | `github` |
+| `gates` | `false` switches off a hook by its name (`read-gate`, `protect-files`, `stop-gate`, ...), a part of the Stop gate (`stop-gate.registry`, `.docs`, `.tests`, `.protected`) or a file check (`checks.cds`, `.format`, `.ui5`, `.i18n`, `.cyrillic`, `.sandbox`, `.ui5yaml`, `.mockdata`, `.docs`) | Everything on |
+| `protected` | Path patterns added to and removed from the protected list | No change |
+
+At session start the pipeline also names where the project differs from what its checks cover: a CAP Java project, TypeScript under `srv/`, no test command, a CAP runtime that is not installed.
+
+## Development
+
+```bash
+npm install
+npm run sample     # fetch the sample project of the tests into .sample/Test_CAP
+npm test           # 175 tests
+npm run lint
+npm run format:check
+```
+
+The tests that need a real application run against a pinned checkout of the source project. No test writes into it. `claude --plugin-dir plugins/capline` loads the plugin into a session without installing it.
 
 ## Extraction steps
 
@@ -40,26 +95,20 @@ The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), 
 | 1. Audit of every rule statement: stack fact, fact under a condition, choice of the source project, application detail | Done, `docs/extraction/AUDIT.md` |
 | 2. Sorting of the decision records and the pattern catalogue | Done at the level of whole records, `docs/extraction/KNOWLEDGE.md` |
 | 3. Trial plugin for the points the Claude Code documentation leaves open | Done, `docs/extraction/SPIKE.md` |
-| 4. The pipeline files name no application | Done in the source project, `docs/decisions/ADR-0033-application-neutral-pipeline.md` |
-| 5. This repository | Done: the import |
-| 6. Adapt the code to life in a plugin | Not started |
-| 7. Install command that reads a project and writes its configuration | Not started |
+| 4. The pipeline files name no application | Done, `docs/decisions/ADR-0033-application-neutral-pipeline.md` |
+| 5. This repository | Done |
+| 6. Adapt the code to life in a plugin | Done, `docs/decisions/ADR-0034-pipeline-as-plugin.md`, with the open points named there |
+| 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and CI workflow | Not started |
 | 8. Proof on other CAP projects | Not started |
 | 9. Switch the source project to the plugin | Not started |
 | 10. Manuals | Not started |
 
-## What does not work yet
+## What is missing
 
-- **Hooks are not wired.** The scripts find the project root from their own location, which inside a plugin is the plugin folder. There is no `hooks/hooks.json` until they read `CLAUDE_PROJECT_DIR`.
-- **Skills and agents call `node scripts/...`** relative to the project, and the agents' tool lists name the MCP servers of the source project.
-- **The tests do not run here.** There is no `package.json`; `test/api-docs.test.js` and `test/wiki.test.js` need a sample CAP project; `test/project-config.test.js` checks the names of the source project.
-- **The pattern catalogue is not here.** It still carries the examples of the source application and is separated from them first.
-
-## Decisions taken
-
-- The first version keeps the defaults of the source project and opens three switches: the languages of the texts, the test command, the tracker of the backlog. Where a project differs in another way, the pipeline says so instead of checking nothing.
-- A project's CI gets the pipeline scripts by checking out this repository at a tag.
-- The repository is private during the extraction and public from the first working version.
+- **The install command.** Without it a project has no `CLAUDE.md` of the pipeline, no path rules, no MCP servers and no document skeleton, so the plugin is not useful on a project that never had the pipeline.
+- **The choices of the source project inside the prompts.** The agents, skills and rules still say `en` and `ru`, `npm test`, GitHub and JavaScript where the code now reads the configuration (`docs/extraction/AUDIT.md`, group D).
+- **The pattern catalogue.** It still carries the examples of the source application and is separated from them first.
+- **Open points of the plugin runtime**, listed in ADR-0034: a `claude --worktree` session, the `SubagentHandback` matcher, Windows.
 
 ## Licence
 
