@@ -35,7 +35,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isUnder } from './lib/hook-utils.mjs';
+import { isUnder, projectRequire } from './lib/hook-utils.mjs';
 import { parseFrontmatter } from './lib/doc-shapes.mjs';
 import { CONFIG_FILE, wikiRuleAreas } from './lib/project-config.mjs';
 import {
@@ -322,7 +322,17 @@ function messageKeys(root) {
  *   the element names and the constrained ones with their annotations
  */
 export async function serviceElements(root) {
-  const { default: cds } = await import('@sap/cds');
+  let cds;
+  try {
+    cds = projectRequire(root)('@sap/cds');
+  } catch (e) {
+    // The model is read with the project's own CAP runtime; without it nothing can be said
+    // about the elements, and saying nothing would read as full coverage.
+    throw new Error(
+      `@sap/cds is not installed in ${root} (run npm install there): the model cannot be read`,
+      { cause: e }
+    );
+  }
   cds.root = root;
   const all = new Set();
   const constrained = [];

@@ -4,6 +4,7 @@
  * https://code.claude.com/docs/en/hooks.md
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,9 +28,39 @@ export const BRIEF_DIR = '.pipeline/brief';
 /** Age at which SessionStart prunes LOGS_DIR and the briefs, as the MCP audit. */
 export const LOGS_RETENTION_DAYS = 14;
 
-/** Repo root: scripts/lib is two levels below the root. */
-export function repoRoot() {
+/**
+ * The plugin folder, where the scripts, the agents and the templates live: scripts/lib is two
+ * levels below it. Inside Claude Code CLAUDE_PLUGIN_ROOT names the same folder.
+ */
+export function pluginRoot() {
   return path.resolve(import.meta.dirname, '..', '..');
+}
+
+/**
+ * `require` as the project resolves it. A script of the plugin lives outside the project, so a
+ * bare import of a package the project installs (`@sap/cds`) would not find it from here.
+ * @param {string} root project root
+ * @returns {NodeJS.Require} resolves from the project's node_modules
+ */
+export function projectRequire(root) {
+  return createRequire(path.join(root, 'package.json'));
+}
+
+let cachedRoot = null;
+/**
+ * The project a script works on, never the folder the script lives in: CLAUDE_PROJECT_DIR when
+ * Claude Code runs the script (a hook, a skill), else the top of the git checkout around the
+ * working directory, else the working directory. Answered once per process and working directory.
+ */
+export function repoRoot() {
+  const fromEnv = process.env.CLAUDE_PROJECT_DIR;
+  if (fromEnv) return path.resolve(fromEnv);
+  const cwd = process.cwd();
+  if (cachedRoot?.cwd === cwd) return cachedRoot.root;
+  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
+  const root = top.status === 0 && top.stdout.trim() ? top.stdout.trim() : cwd;
+  cachedRoot = { cwd, root };
+  return root;
 }
 
 /** Read the whole stdin and parse it as JSON; returns {} on any failure. */

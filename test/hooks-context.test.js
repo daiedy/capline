@@ -8,10 +8,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HOOK_OUTPUT_MAX } from '../scripts/lib/hook-utils.mjs';
-import { ledgerFile } from '../scripts/lib/read-ledger.mjs';
-import { metricsFile, appendMetric } from '../scripts/lib/metrics-log.mjs';
-import { readJsonl } from '../scripts/lib/transcript-usage.mjs';
+import { HOOK_OUTPUT_MAX } from '../plugins/capline/scripts/lib/hook-utils.mjs';
+import { ledgerFile } from '../plugins/capline/scripts/lib/read-ledger.mjs';
+import { metricsFile, appendMetric } from '../plugins/capline/scripts/lib/metrics-log.mjs';
+import { readJsonl } from '../plugins/capline/scripts/lib/transcript-usage.mjs';
 import {
   createSandbox,
   stateDoc,
@@ -19,7 +19,8 @@ import {
   handbackInput,
 } from './fixtures/hook-sandbox.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
+import { plugin as repo } from './fixtures/sample-project.mjs';
+
 const template = (f) => fs.readFileSync(path.join(repo, 'templates', 'feature', f), 'utf8');
 const FEATURE = 'docs/features/fixture-live';
 const BRIEF = '.pipeline/brief/cap-backend-dev-2.md';
@@ -108,7 +109,8 @@ describe('SubagentStart brief (ADR-0031 decision 2)', () => {
     });
     const hash = expect.stringMatching(/^[0-9a-f]{12,64}$/);
     expect(metrics(session)).toEqual([
-      { event: 'agent-start', agent: 'b1', agentType: 'cap-backend-dev' },
+      // maxTurns: the limit in the plugin's own agent file (ADR-0032).
+      { event: 'agent-start', agent: 'b1', agentType: 'cap-backend-dev', maxTurns: 60 },
       {
         event: 'brief',
         agent: 'b1',
@@ -142,7 +144,7 @@ describe('SubagentStart brief (ADR-0031 decision 2)', () => {
       const bytes = pointer.match(/\((\d{1,3}(?:,\d{3})*) bytes/)?.[1];
       expect(Number(bytes?.replaceAll(',', ''))).toBe(big.length);
       expect(metrics(session).slice(2)).toEqual([
-        { event: 'agent-start', agent: 'b2', agentType: 'cap-backend-dev' },
+        { event: 'agent-start', agent: 'b2', agentType: 'cap-backend-dev', maxTurns: 60 },
         {
           event: 'brief',
           agent: 'b2',

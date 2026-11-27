@@ -41,7 +41,7 @@ function status() {
 
 let reasons = status();
 if (reasons.length && fix) {
-  const r = spawnSync(process.execPath, [join(ROOT, 'scripts/gen-registry.mjs')], {
+  const r = spawnSync(process.execPath, [join(import.meta.dirname, 'gen-registry.mjs')], {
     stdio: 'inherit',
     cwd: ROOT,
   });

@@ -1,0 +1,23 @@
+{
+  "name": "capline",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Agentic delivery pipeline for SAP CAP and Fiori projects, as a Claude Code plugin",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "vitest run --silent",
+    "lint": "eslint .",
+    "format": "prettier --write \"plugins/capline/scripts/**/*.mjs\" \"test/**/*.{js,mjs}\"",
+    "format:check": "prettier --check \"plugins/capline/scripts/**/*.mjs\" \"test/**/*.{js,mjs}\"",
+    "sample": "node test/fixtures/fetch-sample.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "eslint": "^10",
+    "globals": "^17",
+    "prettier": "^3",
+    "vitest": "^5",
+    "yaml": "^2"
+  }
+}

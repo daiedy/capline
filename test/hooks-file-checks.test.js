@@ -11,12 +11,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runFileChecks, UI5_SCOPE } from '../scripts/lib/file-checks.mjs';
-import { isUnder, HOOK_OUTPUT_MAX } from '../scripts/lib/hook-utils.mjs';
-import { blockText } from '../scripts/lib/handover-checks.mjs';
+import { runFileChecks, UI5_SCOPE } from '../plugins/capline/scripts/lib/file-checks.mjs';
+import { isUnder, HOOK_OUTPUT_MAX } from '../plugins/capline/scripts/lib/hook-utils.mjs';
+import { blockText } from '../plugins/capline/scripts/lib/handover-checks.mjs';
 import { createSandbox, SANDBOX_GITIGNORE, handbackInput } from './fixtures/hook-sandbox.mjs';
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = sampleProject();
 const APP = path.join(root, 'app', 'products');
 
 // A helper inside a sap.ui.define factory, neither exported nor a method: only the app config's
@@ -436,9 +437,9 @@ describe('relays without cuts (ADR-0031 decision 4)', () => {
     const slices = {};
     const truncates = {};
     for (const dir of ['scripts/hooks', 'scripts/lib'])
-      for (const name of fs.readdirSync(path.join(root, dir)).filter((n) => /\.m?js$/.test(n))) {
+      for (const name of fs.readdirSync(path.join(plugin, dir)).filter((n) => /\.m?js$/.test(n))) {
         const file = `${dir}/${name}`;
-        const text = fs.readFileSync(path.join(root, file), 'utf8');
+        const text = fs.readFileSync(path.join(plugin, file), 'utf8');
         expect(text, file).not.toMatch(/\blastLines\b/);
         for (const m of text.matchAll(
           new RegExp(String.raw`\.(slice|substring|substr)${CALL}`, 'g')

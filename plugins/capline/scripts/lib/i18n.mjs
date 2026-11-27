@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { repoRoot, exists } from './hook-utils.mjs';
+import { repoRoot, pluginRoot, exists } from './hook-utils.mjs';
 
 export const DEFAULT_LANG = 'en';
 
@@ -55,11 +55,10 @@ export function parseProperties(text) {
 /**
  * Base bundle overlaid with pipeline_<lang>.properties when it exists.
  * @param {string} lang language code
- * @param {string} root repo root
+ * @param {string} dir folder of the bundles; the plugin's own `scripts/i18n` by default
  * @returns {Record<string, string>} texts by key
  */
-export function loadBundle(lang = DEFAULT_LANG, root = repoRoot()) {
-  const dir = path.join(root, 'scripts', 'i18n');
+export function loadBundle(lang = DEFAULT_LANG, dir = path.join(pluginRoot(), 'scripts', 'i18n')) {
   const base = parseProperties(fs.readFileSync(path.join(dir, 'pipeline.properties'), 'utf8'));
   const file = path.join(dir, `pipeline_${lang}.properties`);
   if (lang !== DEFAULT_LANG && exists(file))

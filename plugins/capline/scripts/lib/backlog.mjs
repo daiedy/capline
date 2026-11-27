@@ -292,7 +292,7 @@ export function renderQueueList(bundle, queue) {
 /** Everything the briefing needs, in one call; never throws. */
 export function collectBriefing(root = repoRoot(), env = process.env) {
   const lang = pickLang(env, readLocalSettings(root));
-  const bundle = loadBundle(lang, root);
+  const bundle = loadBundle(lang);
   const { issues, source, fetchedAt } = fetchIssues(root);
   const queue = buildQueue(issues, specDrafts(root));
   const now = projectNow(root);

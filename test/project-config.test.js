@@ -10,9 +10,10 @@ import {
   projectConfigErrors,
   projectName,
   wikiRuleAreas,
-} from '../scripts/lib/project-config.mjs';
+} from '../plugins/capline/scripts/lib/project-config.mjs';
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = sampleProject();
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 /** A temp folder holding the given files (relative path to content); removed by the caller. */
@@ -97,28 +98,17 @@ describe('project configuration (ADR-0033)', () => {
   });
 });
 
-// The ratchet of ADR-0033: a file that will move into the plugin names no service, service path,
-// service file, namespace, application folder or intent of this project, and not the repository. The names come from the
-// generated registry, so the list follows the project. CLAUDE.md, docs/ and test/ are the
-// project's own and may name it.
+// The ratchet of ADR-0033: a file of the plugin names no service, service path, service file,
+// namespace, application folder or intent of a project, and not its repository. The project it
+// is checked against is the sample project of the tests; its names come from its generated
+// registry.
 describe('pipeline files name no application (ADR-0033)', () => {
-  /** Files under `dir` (repository-relative, forward slashes), recursively. */
-  const walk = (dir) =>
+  /** Every file of the plugin folder (relative to it, forward slashes). */
+  const pipelineFiles = () =>
     fs
-      .readdirSync(path.join(root, dir), { recursive: true, withFileTypes: true })
+      .readdirSync(plugin, { recursive: true, withFileTypes: true })
       .filter((d) => d.isFile())
-      .map((d) => path.relative(root, path.join(d.parentPath, d.name)).split(path.sep).join('/'));
-
-  const pipelineFiles = () => [
-    ...walk('.claude/agents'),
-    ...walk('.claude/skills'),
-    ...walk('.claude/rules'),
-    '.claude/settings.json',
-    '.mcp.json',
-    // scripts/build-plan-page.py builds this repository's own plan page and stays here.
-    ...walk('scripts').filter((f) => f !== 'scripts/build-plan-page.py'),
-    ...walk('templates'),
-  ];
+      .map((d) => path.relative(plugin, path.join(d.parentPath, d.name)).split(path.sep).join('/'));
 
   /** The names of this project, read from docs/registry. */
   function projectNames() {
@@ -169,11 +159,11 @@ describe('pipeline files name no application (ADR-0033)', () => {
     );
   });
 
-  it('finds none of them in the agents, skills, rules, scripts, templates and settings', () => {
+  it('finds none of them in any file of the plugin', () => {
     const names = projectNames();
     const findings = [];
     for (const file of pipelineFiles()) {
-      read(file)
+      fs.readFileSync(path.join(plugin, file), 'utf8')
         .split('\n')
         .forEach((line, i) => {
           for (const name of names)

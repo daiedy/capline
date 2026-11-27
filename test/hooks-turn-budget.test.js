@@ -13,11 +13,11 @@ import {
   reserve,
   TURN_LAST_CALL,
   TURN_NOTE_EVENT,
-} from '../scripts/lib/turn-budget.mjs';
+} from '../plugins/capline/scripts/lib/turn-budget.mjs';
 import { createSandbox } from './fixtures/hook-sandbox.mjs';
 import { turnRecords, writeAgentFile } from './fixtures/transcript-fixture.mjs';
+import { plugin } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
 const SESSION = `test-turn-budget-${process.pid}`;
 /** A tool result in the batch input: the hook reads and logs nothing of it. */
 const SENTINEL = 'SENTINEL-turn-7c1e';
@@ -60,12 +60,13 @@ afterAll(() => {
 
 /** Runs the hook with `stdin` as is; returns its result, its context and the records it appended. */
 function raw(stdin) {
-  const env = { ...process.env };
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: box.root };
   for (const k of UNSET) delete env[k];
   const { res, records } = box.appended(() =>
-    spawnSync('node', [path.join(box.root, 'scripts', 'hooks', 'turn-budget.mjs')], {
+    spawnSync('node', [path.join(plugin, 'scripts', 'hooks', 'turn-budget.mjs')], {
       input: stdin,
       encoding: 'utf8',
+      cwd: box.root,
       env,
     })
   );
@@ -353,20 +354,27 @@ describe('turn-budget hook (ADR-0032)', () => {
   });
 
   it('agentMaxTurns reads the frontmatter', () => {
-    // Frontmatter only, `.md` files only; a definition without `maxTurns` has no key.
-    expect(agentMaxTurns(box.root)).toEqual({ 'test-backend': 30, 'cap-backend-dev': 60 });
-    // No agents directory: no limits, no throw.
-    expect(agentMaxTurns(txDir)).toEqual({});
-    // Every agent definition of the project carries its limit.
-    const live = agentMaxTurns(root);
+    // The project's own agents: frontmatter only, `.md` files only; a definition without
+    // `maxTurns` has no key. `txDir` stands for a plugin folder without agents.
+    expect(agentMaxTurns(box.root, txDir)).toEqual({ 'test-backend': 30, 'cap-backend-dev': 60 });
+    // No agents directory anywhere: no limits, no throw.
+    expect(agentMaxTurns(txDir, txDir)).toEqual({});
+    // Every agent definition of the plugin carries its limit, under its bare type and under the
+    // name a hook sees, `<plugin>:<type>`.
+    const own = agentMaxTurns(txDir);
     const types = fs
-      .readdirSync(path.join(root, '.claude', 'agents'))
+      .readdirSync(path.join(plugin, 'agents'))
       .filter((f) => f.endsWith('.md'))
       .map((f) => path.basename(f, '.md'));
-    expect(Object.keys(live).sort()).toEqual(types.sort());
-    for (const n of Object.values(live)) expect(Number.isInteger(n) && n > 0).toBe(true);
+    expect(Object.keys(own).sort()).toEqual([...types, ...types.map((t) => `capline:${t}`)].sort());
+    for (const t of types) expect(own[`capline:${t}`]).toBe(own[t]);
+    for (const n of Object.values(own)) expect(Number.isInteger(n) && n > 0).toBe(true);
+    // A project agent of the same bare type wins; the plugin's keeps its prefixed name.
+    const both = agentMaxTurns(box.root);
+    expect(both['test-backend']).toBe(30);
+    expect(both['capline:test-backend']).toBe(own['test-backend']);
     // The only frontmatter reader: scripts/metrics.mjs imports it and holds no reader of its own.
-    const scripts = path.join(root, 'scripts');
+    const scripts = path.join(plugin, 'scripts');
     const readers = fs
       .readdirSync(scripts, { recursive: true })
       .filter((f) => f.endsWith('.mjs'))
@@ -377,10 +385,8 @@ describe('turn-budget hook (ADR-0032)', () => {
     expect(metrics).not.toMatch(/function maxTurns\b/);
   });
 
-  it('registered in settings', () => {
-    const settings = JSON.parse(
-      fs.readFileSync(path.join(root, '.claude', 'settings.json'), 'utf8')
-    );
+  it('registered in the hooks of the plugin', () => {
+    const settings = JSON.parse(fs.readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8'));
     const commands = Object.entries(settings.hooks).flatMap(([event, entries]) =>
       entries.flatMap((e) => e.hooks.map((h) => ({ event, matcher: e.matcher, ...h })))
     );
@@ -390,10 +396,10 @@ describe('turn-budget hook (ADR-0032)', () => {
     expect(settings.hooks.PostToolBatch).toHaveLength(1);
     expect(turn[0]).toMatchObject({ event: 'PostToolBatch', type: 'command', timeout: 10 });
     expect(turn[0].matcher).toBeUndefined();
-    // The same command shape as the other entries: their PATH prefix, then the script.
-    const other = commands.find((c) => c.command.endsWith('node scripts/hooks/subagent-start.mjs'));
-    const prefix = other.command.slice(0, -'node scripts/hooks/subagent-start.mjs'.length);
-    expect(turn[0].command).toBe(`${prefix}node scripts/hooks/turn-budget.mjs`);
-    expect(fs.existsSync(path.join(root, 'scripts', 'hooks', 'turn-budget.mjs'))).toBe(true);
+    // Every command runs a script of the plugin folder, named through CLAUDE_PLUGIN_ROOT.
+    expect(turn[0].command).toBe('node "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/turn-budget.mjs"');
+    for (const c of commands)
+      expect(c.command).toMatch(/^node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/[\w-]+\.mjs"$/);
+    expect(fs.existsSync(path.join(plugin, 'scripts', 'hooks', 'turn-budget.mjs'))).toBe(true);
   });
 });

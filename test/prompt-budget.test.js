@@ -1,13 +1,14 @@
-// ADR-0018: the fixed cost of an agent's context (CLAUDE.md, the preloaded protocol, its prompt,
-// the path rules) is a ratchet, not a guess. test/prompt-budget.json holds the recorded byte size
+// ADR-0018: the fixed cost of an agent's context (the preloaded protocol, its prompt, the path
+// rules) is a ratchet, not a guess. test/prompt-budget.json holds the recorded byte size
 // of every file; growth fails here until a retro records the new size with
-// `node scripts/prompt-budget.mjs --record` and a line in docs/CHANGELOG.md. A retro lesson goes
+// `node tools/prompt-budget.mjs --record` and a line in docs/CHANGELOG.md. A retro lesson goes
 // into a prompt as a rule, never as a dated story: a date is allowed only as a pointer.
 import fs from 'node:fs';
 import path from 'node:path';
-import { measure, budgetedFiles } from '../scripts/prompt-budget.mjs';
+import { measure, budgetedFiles } from '../tools/prompt-budget.mjs';
+import { repo } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = repo;
 const recorded = JSON.parse(fs.readFileSync(path.join(root, 'test', 'prompt-budget.json'), 'utf8'));
 
 describe('prompt budget ratchet', () => {
@@ -21,7 +22,7 @@ describe('prompt budget ratchet', () => {
       .filter(([f, n]) => f in recorded.bytes && n > recorded.bytes[f])
       .map(
         ([f, n]) =>
-          `${f}: ${n} > ${recorded.bytes[f]} (record the new size with node scripts/prompt-budget.mjs --record after a retro decision)`
+          `${f}: ${n} > ${recorded.bytes[f]} (record the new size with node tools/prompt-budget.mjs --record after a retro decision)`
       );
     expect(grown).toEqual([]);
   });

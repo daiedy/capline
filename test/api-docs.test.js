@@ -3,7 +3,6 @@
 // the compiled CSN keeps it as `doc`, the EDMX and the OpenAPI export turn it into a description.
 // Decisions 4-8: the committed OpenAPI document and its freshness, JSDOC.md, the descriptions in
 // DOMAIN-MODEL.md, the Swagger UI of development and the JSDoc lint gate.
-import cds from '@sap/cds';
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -18,11 +17,15 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ESLint } from 'eslint';
-import { API_DIR, apiDocsStatus, stampOpenApi } from '../scripts/gen-api-docs.mjs';
-import { sourcesHash } from '../scripts/lib/registry-sources.mjs';
+import { API_DIR, apiDocsStatus, stampOpenApi } from '../plugins/capline/scripts/gen-api-docs.mjs';
+import { sourcesHash } from '../plugins/capline/scripts/lib/registry-sources.mjs';
+import { plugin, sampleProject, sampleRequire } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = sampleProject();
+// The CAP runtime and the ESLint of the sample project: the toolchain is checked as the project
+// runs it, and a second copy of @sap/cds beside it would not share its state.
+const cds = sampleRequire()('@sap/cds');
+const { ESLint } = sampleRequire()('eslint');
 // One server for the file: the Swagger UI test needs it (the plugin mounts on bootstrap); the
 // other tests read the model, the generated files and the lint configs.
 const test = cds.test(root);
@@ -255,7 +258,7 @@ describe('OpenAPI document of CatalogService (ADR-0029 decision 4)', () => {
       }
     };
     const checkDocsFresh = () =>
-      spawnSync(process.execPath, [path.join(root, 'scripts/check-docs-fresh.mjs')], {
+      spawnSync(process.execPath, [path.join(plugin, 'scripts/check-docs-fresh.mjs')], {
         cwd: tmp,
         encoding: 'utf8',
       });

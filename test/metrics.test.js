@@ -21,8 +21,8 @@ import {
   agentRuns,
   turnsOf,
   runTurns,
-} from '../scripts/lib/transcript-usage.mjs';
-import { agentMaxTurns } from '../scripts/lib/turn-budget.mjs';
+} from '../plugins/capline/scripts/lib/transcript-usage.mjs';
+import { agentMaxTurns } from '../plugins/capline/scripts/lib/turn-budget.mjs';
 import {
   IDLE_MS,
   TOOL_MS,
@@ -57,8 +57,8 @@ import {
   renderReconcile,
   renderContext,
   threadTurns,
-} from '../scripts/lib/pipeline-metrics.mjs';
-import { loadBundle, t } from '../scripts/lib/backlog.mjs';
+} from '../plugins/capline/scripts/lib/pipeline-metrics.mjs';
+import { loadBundle, t } from '../plugins/capline/scripts/lib/backlog.mjs';
 import {
   SESSIONS,
   EXPECTED,
@@ -82,10 +82,11 @@ import {
   turnRecords,
   writeAgentFile,
 } from './fixtures/transcript-fixture.mjs';
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
-const pricing = loadPricing(root);
-const bundle = loadBundle('en', root);
+const root = sampleProject();
+const pricing = loadPricing();
+const bundle = loadBundle('en');
 const MIN = 60_000;
 
 let home;
@@ -121,7 +122,7 @@ function cli(args) {
   };
   for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'])
     delete env[k];
-  return spawnSync(process.execPath, [path.join(root, 'scripts', 'metrics.mjs'), ...args], {
+  return spawnSync(process.execPath, [path.join(plugin, 'scripts', 'metrics.mjs'), ...args], {
     cwd: root,
     env,
     encoding: 'utf8',
@@ -1914,7 +1915,7 @@ describe('turn budget (D19, ADR-0032)', () => {
         .split('|')
         .slice(1, -1)
         .map((c) => c.trim());
-    const ru = loadBundle('ru', root);
+    const ru = loadBundle('ru');
     const header = t(bundle, 'metrics.card.agentHeader');
     expect(cells(header)).toEqual([
       'Agent',

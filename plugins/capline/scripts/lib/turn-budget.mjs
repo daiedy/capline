@@ -8,8 +8,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pluginRoot } from './hook-utils.mjs';
 
-/** Agent definitions, relative to the repository root. */
+/** Agent definitions of a project, relative to its root; the plugin's own are in its `agents` folder. */
 export const AGENTS_DIR = path.join('.claude', 'agents');
 /** The smallest reserve in turns: the note starts at least this many turns before the limit. */
 export const TURN_RESERVE_MIN = 6;
@@ -23,16 +24,8 @@ export const TURN_LAST_CALL = 3;
 /** `event` of the metrics record the hook appends per note (docs/metrics/data-flow.md section 2). */
 export const TURN_NOTE_EVENT = 'turn-note';
 
-/**
- * `maxTurns` of every agent definition, from the frontmatter of `.claude/agents/<type>.md`; the
- * only frontmatter reader of the limit (scripts/metrics.mjs and the turn-budget hook use it). An
- * agent type without a file or without `maxTurns` (Claude Code internal agents such as `claude`,
- * `general-purpose`) has no key; an unreadable file is skipped.
- * @param {string} root repository root
- * @returns {Record<string, number>} agent type to `maxTurns`
- */
-export function agentMaxTurns(root) {
-  const dir = path.join(root, AGENTS_DIR);
+/** `maxTurns` by file name of the agent definitions in `dir`; a missing folder gives none. */
+function maxTurnsIn(dir) {
   const out = {};
   let names;
   try {
@@ -53,6 +46,37 @@ export function agentMaxTurns(root) {
     if (n) out[path.basename(name, '.md')] = Number(n[1]);
   }
   return out;
+}
+
+/** The name of the plugin in `pluginDir`, from its manifest; '' when there is none. */
+function pluginName(pluginDir) {
+  try {
+    const manifest = path.join(pluginDir, '.claude-plugin', 'plugin.json');
+    const { name } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    return typeof name === 'string' ? name : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * `maxTurns` of every agent definition, from the frontmatter of the agent files; the only
+ * frontmatter reader of the limit (scripts/metrics.mjs and the turn-budget hook use it). Two
+ * sources: the agents of the plugin (`<plugin>/agents/<type>.md`), under the name a hook sees,
+ * `<plugin name>:<type>`, and under the bare type; and the project's own agents
+ * (`.claude/agents/<type>.md`), which win for a bare type of the same name. An agent type
+ * without a file or without `maxTurns` (Claude Code internal agents such as `claude`,
+ * `general-purpose`) has no key; an unreadable file is skipped.
+ * @param {string} root project root
+ * @param {string} [pluginDir] the plugin folder; this plugin by default
+ * @returns {Record<string, number>} agent type to `maxTurns`
+ */
+export function agentMaxTurns(root, pluginDir = pluginRoot()) {
+  const own = maxTurnsIn(path.join(pluginDir, 'agents'));
+  const prefix = pluginName(pluginDir);
+  const out = { ...own };
+  if (prefix) for (const [type, n] of Object.entries(own)) out[`${prefix}:${type}`] = n;
+  return { ...out, ...maxTurnsIn(path.join(root, AGENTS_DIR)) };
 }
 
 /**

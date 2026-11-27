@@ -6,9 +6,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { metricsFile, appendMetric } from '../scripts/lib/metrics-log.mjs';
-import { appendAudit } from '../scripts/lib/mcp-audit.mjs';
-import { HANDBACK_DENY_MAX } from '../scripts/lib/handover-checks.mjs';
+import { metricsFile, appendMetric } from '../plugins/capline/scripts/lib/metrics-log.mjs';
+import { appendAudit } from '../plugins/capline/scripts/lib/mcp-audit.mjs';
+import { HANDBACK_DENY_MAX } from '../plugins/capline/scripts/lib/handover-checks.mjs';
 import { writeFixture, iso } from './fixtures/transcript-fixture.mjs';
 import {
   createSandbox,
@@ -127,7 +127,8 @@ describe('metrics records of the hooks (ADR-0022)', () => {
       );
       expect(res.status).toBe(0);
       expect(records).toEqual([
-        { event: 'agent-start', agent: 'a1', agentType: 'cap-backend-dev' },
+        // maxTurns: the limit in the plugin's own agent file (ADR-0032).
+        { event: 'agent-start', agent: 'a1', agentType: 'cap-backend-dev', maxTurns: 60 },
       ]);
     }
 
@@ -573,7 +574,7 @@ describe('metrics records of the hooks (ADR-0022)', () => {
         })
       );
       expect(start.records).toEqual([
-        { event: 'agent-start', agent: 'r5', agentType: 'test-backend' },
+        { event: 'agent-start', agent: 'r5', agentType: 'test-backend', maxTurns: 60 },
       ]);
       deferred('test-backend');
       // Its agent-stop ends the deferral, and the docs check runs again.

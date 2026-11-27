@@ -1,5 +1,6 @@
 node_modules/
 .pipeline/
+.sample/
 .DS_Store
 coverage/
 *.log

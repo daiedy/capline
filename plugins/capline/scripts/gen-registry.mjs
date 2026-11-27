@@ -3,7 +3,6 @@
 // documents of docs/api through scripts/gen-api-docs.mjs (ADR-0029 decision 4) and the generated
 // files of docs/wiki through scripts/gen-wiki.mjs (ADR-0030 decision 4).
 // Output files are overwritten; never edit them by hand. Run: npm run docs:registry
-import cds from '@sap/cds';
 import {
   readFileSync,
   writeFileSync,
@@ -15,11 +14,14 @@ import {
 } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { projectRequire } from './lib/hook-utils.mjs';
 import { sourcesHash } from './lib/registry-sources.mjs';
 import { writeOpenApi } from './gen-api-docs.mjs';
 import { writeWiki } from './gen-wiki.mjs';
 
 const ROOT = process.cwd();
+// The CAP runtime of the project, never a copy beside this script.
+const cds = projectRequire(ROOT)('@sap/cds');
 cds.root = ROOT;
 const OUT = join(ROOT, 'docs/registry');
 mkdirSync(OUT, { recursive: true });

@@ -49,7 +49,7 @@ async function recordAgentStop(root, input) {
     const { costOf, activeTime, loadPricing } = await import('../lib/pipeline-metrics.mjs');
     let pricing = null;
     try {
-      pricing = loadPricing(root);
+      pricing = loadPricing();
     } catch {
       // no table: costUSD stays null (D4), never zero
     }

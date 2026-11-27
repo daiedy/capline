@@ -12,26 +12,29 @@ import {
   STATE_PRINT_BUDGET,
   WIKI_GENERATED_MARK,
   wikiPageShapeErrors,
-} from '../scripts/lib/doc-shapes.mjs';
-import { readSection } from '../scripts/lib/hook-utils.mjs';
-import { wikiRuleAreas } from '../scripts/lib/project-config.mjs';
+} from '../plugins/capline/scripts/lib/doc-shapes.mjs';
+import { readSection } from '../plugins/capline/scripts/lib/hook-utils.mjs';
+import { wikiRuleAreas } from '../plugins/capline/scripts/lib/project-config.mjs';
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = sampleProject();
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+/** A file of the plugin: the templates are its own, the documents above are the project's. */
+const readPlugin = (p) => fs.readFileSync(path.join(plugin, p), 'utf8');
 
 describe('STATE.md shape', () => {
   it('accepts the template and the live file', () => {
-    expect(stateShapeErrors(read('templates/STATE.md'))).toEqual([]);
+    expect(stateShapeErrors(readPlugin('templates/STATE.md'))).toEqual([]);
     expect(stateShapeErrors(read('docs/STATE.md'))).toEqual([]);
   });
 
   it('rejects a narrative paragraph under Now and a non-table line under Open debt', () => {
-    const narrative = read('templates/STATE.md').replace(
+    const narrative = readPlugin('templates/STATE.md').replace(
       '- Next: <one sentence: the next step for the next session>',
       '- Next: x\n\nOn 2026-09-23 the feature was merged and the retro transferred three lessons.'
     );
     expect(stateShapeErrors(narrative).join('\n')).toMatch(/Now/);
-    const debt = read('templates/STATE.md').replace(
+    const debt = readPlugin('templates/STATE.md').replace(
       '## What works',
       'Some prose about debt.\n\n## What works'
     );
@@ -39,9 +42,9 @@ describe('STATE.md shape', () => {
   });
 
   it('rejects an extra section and a missing label', () => {
-    const extra = read('templates/STATE.md') + '\n## Sessions\n- 2026-09-07: compaction\n';
+    const extra = readPlugin('templates/STATE.md') + '\n## Sessions\n- 2026-09-07: compaction\n';
     expect(stateShapeErrors(extra).join('\n')).toMatch(/Sessions/);
-    const missing = read('templates/STATE.md').replace(/- Phase: .*\n/, '');
+    const missing = readPlugin('templates/STATE.md').replace(/- Phase: .*\n/, '');
     expect(stateShapeErrors(missing).join('\n')).toMatch(/Phase/);
   });
 
@@ -56,12 +59,12 @@ describe('STATE.md shape', () => {
 
 describe('feature document shapes', () => {
   it('accept the templates', () => {
-    expect(planShapeErrors(read('templates/feature/PLAN.md'))).toEqual([]);
-    expect(contextShapeErrors(read('templates/feature/CONTEXT.md'))).toEqual([]);
+    expect(planShapeErrors(readPlugin('templates/feature/PLAN.md'))).toEqual([]);
+    expect(contextShapeErrors(readPlugin('templates/feature/CONTEXT.md'))).toEqual([]);
   });
 
   it('reject a paragraph among the criteria and prose among the steps', () => {
-    const plan = read('templates/feature/PLAN.md');
+    const plan = readPlugin('templates/feature/PLAN.md');
     const prose = plan.replace(
       '- [ ] Behavior 2',
       'Measured on a scratchpad copy: +50 lines.\n- [ ] Behavior 2'
@@ -79,7 +82,7 @@ describe('feature document shapes', () => {
   });
 
   it('reject an unmarked criterion and a Phase cell without its number', () => {
-    const plan = read('templates/feature/PLAN.md');
+    const plan = readPlugin('templates/feature/PLAN.md');
     const errors = (text) => {
       expect(text).not.toBe(plan);
       return planShapeErrors(text).join('\n');
@@ -113,7 +116,7 @@ describe('feature document shapes', () => {
   });
 
   it('reject a subsection without a known reader', () => {
-    const ctx = read('templates/feature/CONTEXT.md');
+    const ctx = readPlugin('templates/feature/CONTEXT.md');
     const errors = (text) => {
       expect(text).not.toBe(ctx);
       return contextShapeErrors(text).join('\n');
@@ -135,7 +138,7 @@ describe('feature document shapes', () => {
 
   it('reject a Screens or experiment section in CONTEXT.md and name the destination', () => {
     const ctx =
-      read('templates/feature/CONTEXT.md') +
+      readPlugin('templates/feature/CONTEXT.md') +
       '\n## Screens (if there is a UI)\n...\n\n## Verified by experiment (2026-09-07)\n...\n';
     const errors = contextShapeErrors(ctx).join('\n');
     expect(errors).toMatch(/SCREENS\.md/);

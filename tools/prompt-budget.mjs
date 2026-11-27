@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Prompt budget ratchet (ADR-0018). Lists the byte size of every file that lands in an agent's
- * context unconditionally or by path rule: CLAUDE.md, the protocol and the other skills, the agent
- * prompts, the path rules. `--record` writes the sizes into test/prompt-budget.json, which
+ * context unconditionally or by path rule: the protocol and the other skills, the agent prompts,
+ * the path rules of the plugin. A project's CLAUDE.md is written by the install command and is
+ * not a file of this repository. `--record` writes the sizes into test/prompt-budget.json, which
  * test/prompt-budget.test.js treats as the ceiling; run it only after a retro decision to grow a
  * prompt, and note the decision in docs/CHANGELOG.md.
  */
@@ -28,10 +29,9 @@ function list(dir, suffix) {
 /** Files whose size is pinned, repo-relative, sorted. */
 export function budgetedFiles() {
   return [
-    'CLAUDE.md',
-    ...list('.claude/skills', 'SKILL.md'),
-    ...list('.claude/agents', '.md'),
-    ...list('.claude/rules', '.md'),
+    ...list('plugins/capline/skills', 'SKILL.md'),
+    ...list('plugins/capline/agents', '.md'),
+    ...list('plugins/capline/rules', '.md'),
   ].sort();
 }
 

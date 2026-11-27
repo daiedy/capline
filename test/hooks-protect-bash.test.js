@@ -5,20 +5,23 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { metricsFile } from '../scripts/lib/metrics-log.mjs';
+import os from 'node:os';
+import { plugin } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
-const hook = path.join(root, 'scripts', 'hooks', 'protect-files-bash.mjs');
+// The guard only needs a project to resolve paths against: an empty temp folder, named to the
+// hook the way Claude Code names the project.
+const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'protect-bash-')));
+const hook = path.join(plugin, 'scripts', 'hooks', 'protect-files-bash.mjs');
 // A subagent deny appends a `gate` record to the session's metrics log (ADR-0022): a test session
 // id keeps it out of `.pipeline/metrics-unknown.jsonl`, and the file goes in afterAll.
 const SESSION = `test-metrics-bash-${process.pid}`;
 
 afterAll(() => {
-  fs.rmSync(metricsFile(root, SESSION), { force: true });
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 function decide(command, { agentId, allowProtected } = {}) {
-  const env = { ...process.env };
+  const env = { ...process.env, CLAUDE_PROJECT_DIR: root };
   delete env.PIPELINE_ALLOW_PROTECTED;
   if (allowProtected) env.PIPELINE_ALLOW_PROTECTED = '1';
   const payload = { session_id: SESSION, tool_name: 'Bash', cwd: root, tool_input: { command } };

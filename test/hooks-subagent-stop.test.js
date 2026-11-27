@@ -18,14 +18,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { HANDBACK_DENY_MAX } from '../scripts/lib/handover-checks.mjs';
-import { auditFile } from '../scripts/lib/mcp-audit.mjs';
-import { metricsFile } from '../scripts/lib/metrics-log.mjs';
-import { readJsonl } from '../scripts/lib/transcript-usage.mjs';
+import { HANDBACK_DENY_MAX } from '../plugins/capline/scripts/lib/handover-checks.mjs';
+import { auditFile } from '../plugins/capline/scripts/lib/mcp-audit.mjs';
+import { metricsFile } from '../plugins/capline/scripts/lib/metrics-log.mjs';
+import { readJsonl } from '../plugins/capline/scripts/lib/transcript-usage.mjs';
 import { createSandbox, SANDBOX_GITIGNORE, handbackInput } from './fixtures/hook-sandbox.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-const APP = path.join(repo, 'app', 'products');
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
+
+// The lint fixtures are the files of the sample project's application.
+const APP = path.join(sampleProject(), 'app', 'products');
 const APP_FILES = ['ui5.yaml', 'package.json', 'eslint.config.mjs', 'webapp/manifest.json'];
 
 // A helper inside a sap.ui.define factory, neither exported nor a method: only the app config's
@@ -398,8 +400,8 @@ describe('handback gate (ADR-0031 decision 8)', () => {
 
   it('an unreadable handback input allows', () => {
     const session = 'hb-safe';
-    const script = path.join(sb.root, 'scripts', 'hooks', 'handback-gate.mjs');
-    const env = { ...process.env };
+    const script = path.join(plugin, 'scripts', 'hooks', 'handback-gate.mjs');
+    const env = { ...process.env, CLAUDE_PROJECT_DIR: sb.root };
     delete env.PIPELINE_ALLOW_PROTECTED;
     const raw = (input) => spawnSync('node', [script], { input, encoding: 'utf8', env });
     try {

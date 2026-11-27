@@ -58,8 +58,8 @@ import { pickLang, readLocalSettings, loadBundle, t } from './lib/i18n.mjs';
 import { fetchIssues, readIssuesCache } from './lib/backlog.mjs';
 
 const root = repoRoot();
-const pricing = loadPricing(root);
-const bundle = loadBundle(pickLang(process.env, readLocalSettings(root)), root);
+const pricing = loadPricing();
+const bundle = loadBundle(pickLang(process.env, readLocalSettings(root)));
 
 function parseArgs(argv) {
   const flags = { json: false, force: false };

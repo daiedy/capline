@@ -18,12 +18,10 @@ import {
   renderRecommendation,
   renderDriftLine,
   projectNow,
-} from '../scripts/lib/backlog.mjs';
-import { HISTORY_FILE } from '../scripts/lib/pipeline-metrics.mjs';
-import { stateDrift, driftKey, MAX_BEHIND } from '../scripts/lib/state-now.mjs';
+} from '../plugins/capline/scripts/lib/backlog.mjs';
+import { HISTORY_FILE } from '../plugins/capline/scripts/lib/pipeline-metrics.mjs';
+import { stateDrift, driftKey, MAX_BEHIND } from '../plugins/capline/scripts/lib/state-now.mjs';
 import { createSandbox, stateDoc, SANDBOX_BRANCH } from './fixtures/hook-sandbox.mjs';
-
-const root = path.resolve(import.meta.dirname, '..');
 
 const raw = (n, title, extra = {}) => ({
   number: n,
@@ -141,7 +139,7 @@ describe('queue and recommendation', () => {
       );
       expect(blockedDraft.find((i) => i.number === 3).blocked).toBe(true);
       expect(recommend(blockedDraft)).toMatchObject({ kind: 'review', issue: { number: 3 } });
-      const en = loadBundle('en', root);
+      const en = loadBundle('en');
       expect(renderRecommendation(en, rec)).toBe(
         'Recommended now: review the drafted plan of #3 in docs/features/rating-column/ (P2): ' +
           'approve it or resume its /spec session; a new /spec #3 would start over the drafts.'
@@ -161,7 +159,7 @@ describe('queue and recommendation', () => {
       );
       expect(briefing).not.toContain('Recommended now: /spec');
       expect(renderQueueList(en, q)).toContain('#3 rating-column [P2] plan drafted');
-      const ru = loadBundle('ru', root);
+      const ru = loadBundle('ru');
       expect(renderQueueList(ru, q)).toContain('#3 rating-column [P2] черновик плана');
       expect(renderRecommendation(ru, rec)).toMatch(
         /^Рекомендуется сейчас: проверить черновик плана #3 в docs\/features\/rating-column\//
@@ -207,8 +205,8 @@ describe('language and briefing', () => {
   });
 
   it('keeps the ru bundle complete against the base bundle', () => {
-    const en = loadBundle('en', root);
-    const ru = loadBundle('ru', root);
+    const en = loadBundle('en');
+    const ru = loadBundle('ru');
     expect(Object.keys(en).filter((k) => !(k in ru))).toEqual([]);
     expect(Object.keys(en).filter((k) => ru[k] === en[k])).toEqual(['queue.row']);
     expect(t(en, 'briefing.debt', 3)).toBe('Open debt: 3 item(s), docs/STATE.md.');
@@ -227,27 +225,25 @@ describe('language and briefing', () => {
       source: 'live',
       fetchedAt: null,
     };
-    const en = renderBriefing({ ...base, lang: 'en', bundle: loadBundle('en', root) });
+    const en = renderBriefing({ ...base, lang: 'en', bundle: loadBundle('en') });
     expect(en).toContain('## Briefing');
     expect(en).toContain('Queue: P2 #3 rating-column, #4 rating-filter (after #3)');
     expect(en).toContain('Recommended now: /spec #3 (P2, unblocked, no plan yet).');
     expect(en).toContain('Open debt: 10 item(s)');
-    const ru = renderBriefing({ ...base, lang: 'ru', bundle: loadBundle('ru', root) });
+    const ru = renderBriefing({ ...base, lang: 'ru', bundle: loadBundle('ru') });
     expect(ru).toContain('## Брифинг');
     expect(ru).toContain('Рекомендуется сейчас: /spec #3');
     const cached = renderBriefing({
       ...base,
       lang: 'en',
-      bundle: loadBundle('en', root),
+      bundle: loadBundle('en'),
       source: 'cache',
       fetchedAt: '2026-09-24T10:00:00Z',
       now: { ...base.now, feature: 'x (#3)', phase: '2', dirty: 2 },
     });
     expect(cached).toContain('queue from the cache of 2026-09-24');
     expect(cached).toContain('Now: feature x (#3), phase 2, branch main, 2 uncommitted file(s)');
-    expect(renderQueueList(loadBundle('en', root), queue)).toContain(
-      '#4 rating-filter [P2] after #3'
-    );
+    expect(renderQueueList(loadBundle('en'), queue)).toContain('#4 rating-filter [P2] after #3');
   });
 
   it('briefing prints the last metrics line', () => {
@@ -276,13 +272,13 @@ describe('language and briefing', () => {
         source: 'cache',
         fetchedAt: '2026-09-24T10:00:00Z',
       };
-      const en = renderBriefing({ ...base, lang: 'en', bundle: loadBundle('en', root), metrics });
+      const en = renderBriefing({ ...base, lang: 'en', bundle: loadBundle('en'), metrics });
       expect(en).toContain(
         'Last recorded feature: products-excel-upload (#7), cost $62.88, active 4h 12m, rework 12% of cost'
       );
       // `backlog.mjs list` prints line index 3: it stays the GitHub status line.
       expect(en.split('\n')[3]).toContain('queue from the cache of 2026-09-24');
-      const ru = renderBriefing({ ...base, lang: 'ru', bundle: loadBundle('ru', root), metrics });
+      const ru = renderBriefing({ ...base, lang: 'ru', bundle: loadBundle('ru'), metrics });
       expect(ru).toContain(
         'Последняя записанная фича: products-excel-upload (#7), стоимость $62.88, активно 4ч 12м, доработки 12% стоимости'
       );
@@ -290,7 +286,7 @@ describe('language and briefing', () => {
       const none = renderBriefing({
         ...base,
         lang: 'en',
-        bundle: loadBundle('en', root),
+        bundle: loadBundle('en'),
         metrics: lastHistoryLine(path.join(tmp, 'missing')),
       });
       expect(none).not.toContain('Last recorded feature');
@@ -436,7 +432,7 @@ describe('STATE drift (ADR-0023)', () => {
       { kind: 'branch', state: 'feature/x', git: 'main' },
       { kind: 'behind', state: 'abc1234', count: 8 },
     ];
-    const en = loadBundle('en', root);
+    const en = loadBundle('en');
     const enLines = renderBriefing({ ...base, lang: 'en', bundle: en, drift }).split('\n');
     expect(enLines.at(-1)).toBe(
       'STATE drift: Branch feature/x, but git is on main; Last commit abc1234 is 8 first-parent ' +
@@ -447,7 +443,7 @@ describe('STATE drift (ADR-0023)', () => {
     // `backlog.mjs list` prints line index 3: it stays the GitHub status line.
     expect(enLines[3]).toBe('GitHub unreachable; queue from the cache of 2026-10-05.');
 
-    const ru = loadBundle('ru', root);
+    const ru = loadBundle('ru');
     const ruLines = renderBriefing({ ...base, lang: 'ru', bundle: ru, drift }).split('\n');
     expect(ruLines.at(-1)).toBe(
       'STATE расходится с git: Branch feature/x, а git на ветке main; Last commit abc1234 ' +

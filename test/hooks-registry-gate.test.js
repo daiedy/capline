@@ -6,10 +6,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { protectedHit, protectedWriteHit, reasonFor } from '../scripts/lib/protected-paths.mjs';
-import { runFileChecks } from '../scripts/lib/file-checks.mjs';
+import {
+  protectedHit,
+  protectedWriteHit,
+  reasonFor,
+} from '../plugins/capline/scripts/lib/protected-paths.mjs';
+import { runFileChecks } from '../plugins/capline/scripts/lib/file-checks.mjs';
+import { sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = sampleProject();
 const REGISTRY = [
   'DOMAIN-MODEL.md',
   'SERVICES.md',

@@ -8,10 +8,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { briefFor, allBriefs, briefPhase, phaseLabel } from '../scripts/lib/feature-brief.mjs';
-import { planShapeErrors, contextShapeErrors } from '../scripts/lib/doc-shapes.mjs';
+import {
+  briefFor,
+  allBriefs,
+  briefPhase,
+  phaseLabel,
+} from '../plugins/capline/scripts/lib/feature-brief.mjs';
+import { planShapeErrors, contextShapeErrors } from '../plugins/capline/scripts/lib/doc-shapes.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
+import { plugin as repo } from './fixtures/sample-project.mjs';
+
 const NAME = 'fixture-brief';
 const DIR = `docs/features/${NAME}`;
 const P = `${DIR}/PLAN.md`;

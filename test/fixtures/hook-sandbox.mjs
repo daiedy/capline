@@ -1,8 +1,9 @@
 // The git sandbox of the hook tests (ADR-0022, ADR-0023), shared by test/hooks-metrics.test.js,
 // test/hooks-state-hygiene.test.js and the projectNow() test of test/backlog.test.js. A temp git
-// repository holds copies of scripts/hooks, scripts/lib and scripts/i18n: `repoRoot()` follows the
-// script's own location, so every write of a hook (.pipeline/, current-session, sessions.log, the
-// MCP audit, the drift key) lands in the sandbox, and the tree the git-based gates inspect is known.
+// repository is the project: a hook runs from the plugin folder with CLAUDE_PROJECT_DIR naming the
+// sandbox, as Claude Code runs a plugin hook, so every write of a hook (.pipeline/,
+// current-session, sessions.log, the MCP audit, the drift key) lands in the sandbox, and the tree
+// the git-based gates inspect is known.
 // `gh` (the SessionStart briefing) gets an empty config dir and no token, so it fails at once
 // without a network call. Idiom of test/hooks-protect-bash.test.js: a hook runs as a child process
 // with sample JSON on stdin.
@@ -10,10 +11,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readJsonl } from '../../scripts/lib/transcript-usage.mjs';
-import { metricsFile } from '../../scripts/lib/metrics-log.mjs';
+import { readJsonl } from '../../plugins/capline/scripts/lib/transcript-usage.mjs';
+import { metricsFile } from '../../plugins/capline/scripts/lib/metrics-log.mjs';
+import { plugin } from './sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..', '..');
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 export const PHASE_2 = '2: backend';
@@ -122,13 +123,23 @@ export function createSandbox({ prefix, session, files = {} }) {
     git('clean', '-fdq');
   }
 
-  /** Runs a hook of the sandbox with `payload` on stdin; `env` adds or keeps variables. */
+  /**
+   * Runs a hook of the plugin on the sandbox with `payload` on stdin; `env` adds or keeps
+   * variables.
+   */
   function hook(name, payload, env = {}) {
-    const childEnv = { ...process.env, GH_CONFIG_DIR: ghDir, ...env };
+    const childEnv = {
+      ...process.env,
+      GH_CONFIG_DIR: ghDir,
+      CLAUDE_PROJECT_DIR: dir,
+      CLAUDE_PLUGIN_ROOT: plugin,
+      ...env,
+    };
     for (const k of UNSET) if (!(k in env)) delete childEnv[k];
-    return spawnSync('node', [path.join(dir, 'scripts', 'hooks', name)], {
+    return spawnSync('node', [path.join(plugin, 'scripts', 'hooks', name)], {
       input: JSON.stringify({ session_id: session, cwd: dir, ...payload }),
       encoding: 'utf8',
+      cwd: dir,
       env: childEnv,
     });
   }
@@ -152,8 +163,6 @@ export function createSandbox({ prefix, session, files = {} }) {
     for (const d of [dir, ghDir]) fs.rmSync(d, { recursive: true, force: true });
   }
 
-  for (const d of ['scripts/hooks', 'scripts/lib', 'scripts/i18n'])
-    fs.cpSync(path.join(root, d), path.join(dir, d), { recursive: true });
   put({
     '.gitignore': SANDBOX_GITIGNORE,
     'docs/STATE.md': stateDoc(),

@@ -12,7 +12,12 @@ import {
   SANDBOX_BRANCH,
   SANDBOX_GITIGNORE,
 } from './fixtures/hook-sandbox.mjs';
-import { projectNow, driftKey, readDriftKey, DRIFT_FILE } from '../scripts/lib/state-now.mjs';
+import {
+  projectNow,
+  driftKey,
+  readDriftKey,
+  DRIFT_FILE,
+} from '../plugins/capline/scripts/lib/state-now.mjs';
 
 const SESSION = `test-state-hygiene-${process.pid}`;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -30,7 +35,12 @@ const NO_NPM_NOTIFIER = { npm_config_update_notifier: 'false' };
  * drift until the next commit.
  */
 function pipelineSandbox(prefix) {
-  const box = createSandbox({ prefix, session: SESSION });
+  // A tracked file on a protected path, for the protected-write checks of the Stop gate.
+  const box = createSandbox({
+    prefix,
+    session: SESSION,
+    files: { 'scripts/hooks/session-start.mjs': '// a hook script of the project\n' },
+  });
   const init = box.rev();
   const state = (o = {}) => stateDoc({ lastCommit: `${init} init`, ...o });
   box.commit({ 'docs/STATE.md': state() }, 'state');
@@ -218,7 +228,7 @@ describe('STATE drift and parallel worktrees (ADR-0023)', () => {
       box.put({ 'docs/LESSONS.md': lessons(10) });
       out = fullGate('srv/other.js');
       expect(out.res.status, out.res.stderr).toBe(0);
-      // Plain pass text (the sandbox has no registry checker, so its skip note is in there too).
+      // Plain pass text (the sandbox keeps no registry, so the skip note is in there too).
       expect(out.res.stdout).toMatch(/^Stop gate passed\. .*npm test: passed\.\n$/);
       expect(out.res.stdout).not.toContain('LESSONS');
       expect(out.records).toEqual([TURN_END]);

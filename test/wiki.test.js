@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { API_DIR, stampOpenApi } from '../scripts/gen-api-docs.mjs';
+import { API_DIR, stampOpenApi } from '../plugins/capline/scripts/gen-api-docs.mjs';
 import {
   GRAPH,
   WIKI_DIR,
@@ -23,15 +23,22 @@ import {
   wikiSourcesHash,
   wikiStatus,
   writeWiki,
-} from '../scripts/gen-wiki.mjs';
-import { WIKI_GENERATED_MARK } from '../scripts/lib/doc-shapes.mjs';
-import { CONFIG_FILE, wikiRuleAreas } from '../scripts/lib/project-config.mjs';
-import { recordedHash, sourcesHash } from '../scripts/lib/registry-sources.mjs';
-import { exportWiki, nextId, pagesForPath, readGraph, wikiRoot } from '../scripts/wiki.mjs';
+} from '../plugins/capline/scripts/gen-wiki.mjs';
+import { WIKI_GENERATED_MARK } from '../plugins/capline/scripts/lib/doc-shapes.mjs';
+import { CONFIG_FILE, wikiRuleAreas } from '../plugins/capline/scripts/lib/project-config.mjs';
+import { recordedHash, sourcesHash } from '../plugins/capline/scripts/lib/registry-sources.mjs';
+import {
+  exportWiki,
+  nextId,
+  pagesForPath,
+  readGraph,
+  wikiRoot,
+} from '../plugins/capline/scripts/wiki.mjs';
 import { parse as parseYaml } from 'yaml';
+import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
-const CLI = path.join(root, 'scripts/wiki.mjs');
+const root = sampleProject();
+const CLI = path.join(plugin, 'scripts/wiki.mjs');
 const HOME = `${WIKI_DIR}/Home.md`;
 const SUBCATEGORY_RULE = `${WIKI_DIR}/rules/The-subcategory-belongs-to-the-products-category.md`;
 // The pages PLAN acceptance criteria 5 and 6 name around SUBCATEGORY_RULE.
@@ -286,7 +293,7 @@ describe('Generated wiki files (ADR-0030 decision 4)', () => {
       // every file of docs/wiki byte for byte as committed: the copy stands in for the working
       // tree, so `git status docs/wiki` stays empty without the test writing the repository.
       fs.symlinkSync(path.join(root, 'node_modules'), path.join(p.dir, 'node_modules'), 'dir');
-      fs.cpSync(path.join(root, 'scripts'), path.join(p.dir, 'scripts'), { recursive: true });
+      fs.cpSync(path.join(plugin, 'scripts'), path.join(p.dir, 'scripts'), { recursive: true });
       fs.copyFileSync(path.join(root, 'package.json'), path.join(p.dir, 'package.json'));
       const second = spawnSync('npm', ['run', '--silent', 'docs:wiki'], {
         cwd: p.dir,
@@ -583,6 +590,12 @@ describe('Wiki lookup CLI (ADR-0030 decision 5)', () => {
       expect(first.stdout).toContain(`${RULE}: verified ${stamped}`);
 
       p.put({ 'srv/handler.js': 'export const rule = 2;\n' });
+      // The audit reads the model with the CAP runtime of the project it checks, and says so
+      // when the project has none installed.
+      const bare = wiki(p.dir, 'audit');
+      expect(bare.status).toBe(1);
+      expect(bare.stderr).toMatch(/@sap\/cds is not installed in .* \(run npm install there\)/);
+      fs.symlinkSync(path.join(root, 'node_modules'), path.join(p.dir, 'node_modules'), 'dir');
       const stale = wiki(p.dir, 'audit');
       expect(stale.status, stale.stderr).toBe(1);
       expect(listed(stale.stdout)).toEqual([
@@ -627,7 +640,7 @@ describe('Wiki lookup CLI (ADR-0030 decision 5)', () => {
       });
     const OPENAPI = `${API_DIR}/S.openapi3.json`;
     const checkDocsFresh = (...args) =>
-      spawnSync(process.execPath, [path.join(root, 'scripts/check-docs-fresh.mjs'), ...args], {
+      spawnSync(process.execPath, [path.join(plugin, 'scripts/check-docs-fresh.mjs'), ...args], {
         cwd: p.dir,
         encoding: 'utf8',
         env: { ...process.env, npm_config_update_notifier: 'false' },
@@ -641,7 +654,7 @@ describe('Wiki lookup CLI (ADR-0030 decision 5)', () => {
       // gen-registry.mjs (run by --fix) calls `npx cds compile`, which resolves from node_modules.
       fs.symlinkSync(path.join(root, 'node_modules'), path.join(p.dir, 'node_modules'), 'dir');
       // --fix runs scripts/gen-registry.mjs of the project it checks: a copy, so it writes only here.
-      fs.cpSync(path.join(root, 'scripts'), path.join(p.dir, 'scripts'), { recursive: true });
+      fs.cpSync(path.join(plugin, 'scripts'), path.join(p.dir, 'scripts'), { recursive: true });
       p.put({
         'db/schema.cds':
           'namespace t;\n\nentity Items {\n  key ID : Integer;\n  name : String(40);\n}\n',

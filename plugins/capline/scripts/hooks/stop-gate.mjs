@@ -26,6 +26,7 @@ import fs from 'node:fs';
 import {
   readStdinJson,
   repoRoot,
+  pluginRoot,
   run,
   sha256,
   relay,
@@ -124,7 +125,7 @@ function driftAdvice(root) {
     const now = projectNow(root);
     const key = driftKey(now);
     if (!key || key === readDriftKey(root)) return null;
-    const line = renderDriftLine(loadBundle('en', root), stateDrift(now));
+    const line = renderDriftLine(loadBundle('en'), stateDrift(now));
     return {
       key,
       text:
@@ -268,9 +269,10 @@ try {
 
   const notes = [];
 
-  // 1. Registry freshness
-  const checker = path.join(root, 'scripts', 'check-docs-fresh.mjs');
-  if (exists(checker)) {
+  // 1. Registry freshness, for a project that keeps a registry: before its first generation
+  // there is nothing to compare, and a project without a CAP model has none.
+  const checker = path.join(pluginRoot(), 'scripts', 'check-docs-fresh.mjs');
+  if (exists(path.join(root, 'docs', 'registry'))) {
     const fresh = run('node', [checker], { cwd: root, timeoutMs: 120_000 });
     if (fresh.code !== 0) {
       const fix = run('node', [checker, '--fix'], { cwd: root, timeoutMs: 180_000 });
@@ -290,7 +292,7 @@ try {
       notes.push('The docs/registry registry was regenerated automatically.');
     }
   } else {
-    notes.push('scripts/check-docs-fresh.mjs is missing: registry freshness check skipped.');
+    notes.push('docs/registry is absent: registry freshness check skipped.');
   }
 
   // 2. STATE.md and CHANGELOG.md must be touched when code changed

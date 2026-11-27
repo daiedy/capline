@@ -30,7 +30,7 @@ import { TURN_NOTE_EVENT } from './turn-budget.mjs';
 import { sections, cellsOf } from './doc-shapes.mjs';
 import { ruleFor, editedFiles, mcpGaps } from './mcp-audit.mjs';
 import { phaseOf, featureNameOf } from './state-now.mjs';
-import { BRIEF_DIR } from './hook-utils.mjs';
+import { BRIEF_DIR, pluginRoot } from './hook-utils.mjs';
 import { t } from './i18n.mjs';
 
 // The readers of a `Phase:` and a `Feature:` value live with the reader of the `## Now` lines.
@@ -91,12 +91,15 @@ export function agentMinutes(threadPoints, caps) {
 
 // ---------- D4: cost ----------
 
-/** Location of the dated price table, relative to the repo root. */
+/** Location of the dated price table, relative to the plugin folder. */
 export const PRICING_FILE = path.join('scripts', 'lib', 'model-pricing.json');
 
-/** The price table (`recordedAt`, `source`, `perMTok`); throws when it is missing or unparsable. */
-export function loadPricing(root) {
-  return JSON.parse(fs.readFileSync(path.join(root, PRICING_FILE), 'utf8'));
+/**
+ * The price table (`recordedAt`, `source`, `perMTok`); throws when it is missing or unparsable.
+ * @param {string} [file] the table; the plugin's own by default
+ */
+export function loadPricing(file = path.join(pluginRoot(), PRICING_FILE)) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 /** Price row of a model; a `[1m]`-style suffix (cost-state key) resolves to the base id. */
