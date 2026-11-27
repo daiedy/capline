@@ -26,6 +26,11 @@ import {
 import { metricsAgent, readMetrics, recordGate } from '../lib/metrics-log.mjs';
 import { activeFeature } from '../lib/state-now.mjs';
 import { readLedger, appendLedger, readVerdict } from '../lib/read-ledger.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'read-gate')) process.exit(0);
 
 const HOOK = 'read-gate';
 const RETRY =

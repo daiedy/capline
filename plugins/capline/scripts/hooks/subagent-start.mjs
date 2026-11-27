@@ -25,6 +25,11 @@ import { readStdinJson, repoRoot, emitJson, HOOK_OUTPUT_MAX } from '../lib/hook-
 import { appendMetric, metricsAgent, readMetrics } from '../lib/metrics-log.mjs';
 import { activeFeature } from '../lib/state-now.mjs';
 import { agentMaxTurns } from '../lib/turn-budget.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'subagent-start')) process.exit(0);
 
 /** Builds, writes and records the brief; returns the `additionalContext`, or null for silence. */
 async function handBrief(root, input, agent, agentType) {

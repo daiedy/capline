@@ -34,6 +34,12 @@ import { stateShapeErrors, capped, STATE_PRINT_BUDGET } from '../lib/doc-shapes.
 import { collectBriefing, renderBriefing } from '../lib/backlog.mjs';
 import { driftKey, writeDriftKey } from '../lib/state-now.mjs';
 import { projectName } from '../lib/project-config.mjs';
+import { projectDifferences } from '../lib/project-differences.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'session-start')) process.exit(0);
 
 /** `cds --version` colors its output even when piped; the codes break the version regex. */
 // eslint-disable-next-line no-control-regex -- ESC (\x1b) is intended: strips ANSI color codes
@@ -181,13 +187,29 @@ try {
     (warn.length ? ` WARNING: ${warn.join('; ')}.` : ' Matches STACK.md.');
   out.push('', '## Environment', environment);
 
+  // What the checks do not cover in this project, said before the first edit.
+  const differences = projectDifferences(root);
+  if (differences.length)
+    out.push(
+      '',
+      '## Where this project differs from what the pipeline checks',
+      ...differences.map((d) => `- ${d}`)
+    );
+
   out.push(
     '',
     'Protocol: MCP-first (routing in the project-protocol skill, section 3), backlog in GitHub Issues (/backlog, ADR-0019), specification in docs/features/<name>/ before code, registry docs/registry/ before new functions. Rules in CLAUDE.md and .claude/rules/.'
   );
 
   // The user sees the briefing without its markdown heading, and the environment line only when it warns.
-  emit([briefing.replace(/^## /, ''), warn.length ? environment : ''], out);
+  emit(
+    [
+      briefing.replace(/^## /, ''),
+      warn.length ? environment : '',
+      ...differences.map((d) => `Pipeline: ${d}`),
+    ],
+    out
+  );
 } catch (e) {
   const message = `SessionStart hook: failed to collect context (${e.message}).`;
   emit([message], [message]);

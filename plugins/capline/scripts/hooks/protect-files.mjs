@@ -16,6 +16,11 @@ import {
 } from '../lib/hook-utils.mjs';
 import { protectedHit, reasonFor } from '../lib/protected-paths.mjs';
 import { recordGate } from '../lib/metrics-log.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'protect-files')) process.exit(0);
 
 const REUSE_WATCH = ['srv/lib/**', 'app/**/webapp/ext/**'];
 
@@ -30,7 +35,7 @@ try {
   if (!insideRepo(r)) process.exit(0);
 
   if (process.env.PIPELINE_ALLOW_PROTECTED !== '1') {
-    const hit = protectedHit(r);
+    const hit = protectedHit(r, root);
     if (hit) {
       const why = reasonFor(hit);
       recordGate(input, 'protect-files', 'protected', root);

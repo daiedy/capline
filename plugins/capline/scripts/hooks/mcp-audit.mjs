@@ -5,6 +5,11 @@
  */
 import { readStdinJson, repoRoot, truncate } from '../lib/hook-utils.mjs';
 import { appendAudit, agentKey } from '../lib/mcp-audit.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'mcp-audit')) process.exit(0);
 
 try {
   const input = readStdinJson();

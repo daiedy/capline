@@ -13,6 +13,11 @@ import fs from 'node:fs';
 import { readStdinJson, repoRoot, changedFiles, currentBranch } from '../lib/hook-utils.mjs';
 import { appendMetric, metricsAgent } from '../lib/metrics-log.mjs';
 import { appendLedger } from '../lib/read-ledger.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'pre-compact')) process.exit(0);
 
 try {
   const input = readStdinJson();

@@ -20,6 +20,11 @@
  * Never blocks: no gate, no exit code other than 0.
  */
 import { readStdinJson, repoRoot, emitJson } from '../lib/hook-utils.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'turn-budget')) process.exit(0);
 
 async function note() {
   const input = readStdinJson();

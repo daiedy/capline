@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { run, repoRoot } from './lib/hook-utils.mjs';
+import { CONFIG_FILE, backlogTracker } from './lib/project-config.mjs';
 import {
   LABELS,
   PRIOS,
@@ -26,6 +27,14 @@ import {
 
 const root = repoRoot();
 const [cmd, ...rest] = process.argv.slice(2);
+
+// A project without a tracker has no queue to read or change; the briefing says so itself.
+if (backlogTracker(root) === 'none' && cmd !== 'briefing') {
+  process.stderr.write(
+    `The backlog tracker is switched off for this project (tracker in ${CONFIG_FILE}).\n`
+  );
+  process.exit(1);
+}
 
 function opt(name, fallback) {
   const i = rest.indexOf(`--${name}`);

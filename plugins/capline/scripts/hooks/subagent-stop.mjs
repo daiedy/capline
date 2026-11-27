@@ -32,6 +32,11 @@ import {
   agentTranscriptPath,
 } from '../lib/metrics-log.mjs';
 import { handoverFindings, blockText, writeRoute, saveReport } from '../lib/handover-checks.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'subagent-stop')) process.exit(0);
 
 const HOOK = 'subagent-stop';
 const CHECK_LIMIT = 12;

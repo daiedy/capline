@@ -27,6 +27,11 @@ import {
   HANDBACK_DENY,
   HANDBACK_DENY_MAX,
 } from '../lib/handover-checks.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'handback-gate')) process.exit(0);
 
 const HOOK = 'handback-gate';
 

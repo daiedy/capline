@@ -39,7 +39,7 @@ function pipelineSandbox(prefix) {
   const box = createSandbox({
     prefix,
     session: SESSION,
-    files: { 'scripts/hooks/session-start.mjs': '// a hook script of the project\n' },
+    files: { '.mcp.json': '{ "mcpServers": {} }\n' },
   });
   const init = box.rev();
   const state = (o = {}) => stateDoc({ lastCommit: `${init} init`, ...o });
@@ -263,7 +263,7 @@ describe('STATE drift and parallel worktrees (ADR-0023)', () => {
       // An untracked protected entry still blocks, without the `git checkout --` advice, and the
       // worktree is not listed with it; a changed tracked one keeps the advice.
       box.put({ '.claude/agents/helper.md': '# helper\n' });
-      fs.appendFileSync(path.join(box.root, 'scripts/hooks/session-start.mjs'), '// changed\n');
+      fs.appendFileSync(path.join(box.root, '.mcp.json'), '\n');
       out = stop();
       expect(out.res.status).toBe(2);
       expect(out.records[0]).toEqual({
@@ -275,7 +275,7 @@ describe('STATE drift and parallel worktrees (ADR-0023)', () => {
       });
       const both = out.res.stderr.split('\n');
       expect(both).toContain(
-        '  scripts/hooks/session-start.mjs (hook scripts are changed only by a human; ask the user)'
+        '  .mcp.json (MCP configuration is protected; versions are bumped through upstream-check by the user decision)'
       );
       expect(both).toContain(
         '  .claude/agents/helper.md (untracked; agent configuration is protected; ask the user to make the change)'
@@ -285,7 +285,7 @@ describe('STATE drift and parallel worktrees (ADR-0023)', () => {
         'Do not delete an untracked one before the user says whose it is: it may be the work of another session or the output of a tool.'
       );
       expect(out.res.stderr).not.toContain('worktrees');
-      box.git('checkout', '-q', '--', 'scripts/hooks/session-start.mjs');
+      box.git('checkout', '-q', '--', '.mcp.json');
       out = stop();
       expect(out.res.status).toBe(2);
       expect(out.res.stderr).toContain('  .claude/agents/helper.md (untracked;');

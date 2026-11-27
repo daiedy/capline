@@ -6,9 +6,14 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   CONFIG_FILE,
+  backlogTracker,
+  bundleLanguages,
+  gateOn,
   projectConfig,
   projectConfigErrors,
   projectName,
+  protectedChanges,
+  testRun,
   wikiRuleAreas,
 } from '../plugins/capline/scripts/lib/project-config.mjs';
 import { plugin, sampleProject } from './fixtures/sample-project.mjs';
@@ -76,6 +81,75 @@ describe('project configuration (ADR-0033)', () => {
     } finally {
       for (const d of [notJson, notObject, badAreas, noList])
         fs.rmSync(d, { recursive: true, force: true });
+    }
+  });
+
+  it('reads the switches with their defaults', () => {
+    const none = tempProject();
+    const set = tempProject({
+      [CONFIG_FILE]: JSON.stringify({
+        languages: ['en', 'de', 'pt_BR'],
+        test: { command: ' npx jest ', timeoutMinutes: 25 },
+        tracker: 'none',
+        gates: { 'read-gate': false, 'stop-gate.tests': false, checks: false },
+        protected: { add: ['chart/**'], remove: ['mta.yaml'] },
+      }),
+    });
+    const off = tempProject({ [CONFIG_FILE]: '{ "test": false }' });
+    try {
+      // Nothing set: every gate on, npm test within ten minutes, GitHub, no language named.
+      expect(gateOn(none, 'read-gate')).toBe(true);
+      expect(gateOn(none, 'stop-gate.tests')).toBe(true);
+      expect(testRun(none)).toEqual({ command: null, timeoutMinutes: 10 });
+      expect(backlogTracker(none)).toBe('github');
+      expect(bundleLanguages(none)).toBeNull();
+      expect(protectedChanges(none)).toEqual({ add: [], remove: [] });
+
+      expect(projectConfigErrors(set)).toEqual([]);
+      expect(gateOn(set, 'read-gate')).toBe(false);
+      expect(gateOn(set, 'resume-gate')).toBe(true);
+      // A part is off by its own name, and with the name before its dot.
+      expect(gateOn(set, 'stop-gate.tests')).toBe(false);
+      expect(gateOn(set, 'stop-gate.docs')).toBe(true);
+      expect(gateOn(set, 'checks.cyrillic')).toBe(false);
+      expect(testRun(set)).toEqual({ command: 'npx jest', timeoutMinutes: 25 });
+      expect(backlogTracker(set)).toBe('none');
+      expect(bundleLanguages(set)).toEqual(['en', 'de', 'pt_BR']);
+      expect(protectedChanges(set)).toEqual({ add: ['chart/**'], remove: ['mta.yaml'] });
+
+      expect(testRun(off)).toBeNull();
+    } finally {
+      for (const d of [none, set, off]) fs.rmSync(d, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a switch of the wrong kind and falls back to its default', () => {
+    const bad = tempProject({
+      [CONFIG_FILE]: JSON.stringify({
+        languages: ['english'],
+        test: { command: '', timeoutMinutes: 0 },
+        tracker: 'jira',
+        gates: { 'read-gate': 'off' },
+        protected: { add: 'chart/**' },
+      }),
+    });
+    try {
+      expect(projectConfigErrors(bad)).toEqual([
+        '.claude/pipeline.json: languages must be a list of bundle languages such as ["en", "de"], the base one first',
+        '.claude/pipeline.json: test.command must be a command',
+        '.claude/pipeline.json: test.timeoutMinutes must be a positive number',
+        '.claude/pipeline.json: tracker must be one of github, none',
+        '.claude/pipeline.json: gates.read-gate must be true or false',
+        '.claude/pipeline.json: protected.add must be a list of path patterns',
+      ]);
+      // A value of the wrong kind never switches a gate off and never changes a default.
+      expect(gateOn(bad, 'read-gate')).toBe(true);
+      expect(testRun(bad)).toEqual({ command: null, timeoutMinutes: 10 });
+      expect(backlogTracker(bad)).toBe('github');
+      expect(bundleLanguages(bad)).toBeNull();
+      expect(protectedChanges(bad)).toEqual({ add: [], remove: [] });
+    } finally {
+      fs.rmSync(bad, { recursive: true, force: true });
     }
   });
 

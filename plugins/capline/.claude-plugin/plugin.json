@@ -2,6 +2,16 @@
   "name": "capline",
   "version": "0.0.1",
   "description": "Agentic delivery pipeline for SAP CAP and Fiori projects: a specification before code, role agents, gates as hooks, a generated registry and a business-rules wiki. Extraction in progress: not installable yet.",
-  "author": { "name": "daiedy" },
-  "repository": "https://github.com/daiedy/capline"
+  "author": {
+    "name": "daiedy"
+  },
+  "repository": "https://github.com/daiedy/capline",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language of the pipeline",
+      "description": "Language of the session briefing and of the backlog output, for example en or ru. PIPELINE_LANG in the settings of a project wins over this option.",
+      "default": "en"
+    }
+  }
 }

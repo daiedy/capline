@@ -27,6 +27,11 @@ import {
 } from '../lib/transcript-usage.mjs';
 import { recordGate } from '../lib/metrics-log.mjs';
 import { reportPath } from '../lib/handover-checks.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'resume-gate')) process.exit(0);
 
 const HOOK = 'resume-gate';
 

@@ -21,6 +21,11 @@ import path from 'node:path';
 import { readStdinJson, repoRoot, rel, insideRepo, emitJson } from '../lib/hook-utils.mjs';
 import { protectedHit, reasonFor } from '../lib/protected-paths.mjs';
 import { recordGate } from '../lib/metrics-log.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'protect-files-bash')) process.exit(0);
 
 /** Commands that write to every path they are given (in place or by applying a patch). */
 const IN_PLACE = [
@@ -103,7 +108,7 @@ try {
     const abs = path.isAbsolute(token) ? token : path.resolve(base, token);
     const r = rel(abs, root);
     if (!insideRepo(r)) continue;
-    const hit = protectedHit(r);
+    const hit = protectedHit(r, root);
     if (hit) hits.push({ r, hit });
   }
   if (!hits.length) process.exit(0);

@@ -45,9 +45,13 @@ import {
   writeDriftKey,
 } from '../lib/state-now.mjs';
 import { loadBundle, renderDriftLine } from '../lib/backlog.mjs';
+import { CONFIG_FILE, gateOn, testRun } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'stop-gate')) process.exit(0);
 
 const CODE_PATHS = ['db', 'srv', 'app', 'test', '_i18n'];
-const TEST_TIMEOUT = 10 * 60 * 1000;
 const HOOK = 'stop-gate';
 /** docs/LESSONS.md is an inbox: more pending one-line entries than this asks for /retro. */
 const LESSONS_MAX = 10;
@@ -80,8 +84,8 @@ const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
  * whole when it has at most HOOK_OUTPUT_MAX characters, otherwise every vitest `FAIL` line (one per
  * failed test or suite) and the `Test Files`, `Tests` and `Errors` totals. Never the last lines.
  */
-function testFailure(root, code, output) {
-  const head = `npm test failed (exit code ${code}).`;
+function testFailure(root, code, output, label = 'npm test') {
+  const head = `${label} failed (exit code ${code}).`;
   const foot = 'Fix the tests or the code and finish again.';
   const text = `${head} Output:\n${output.trimEnd()}\n${foot}`;
   return relay(root, 'npm-test', text, summarizeTests(head, foot, output), { keep: true });
@@ -190,7 +194,7 @@ try {
     .filter((c) => !c.status.startsWith('D'))
     .map((c) => ({ p: c.path, untracked: c.status === '??', hit: protectedWriteHit(root, c.path) }))
     .filter((x) => x.hit);
-  if (protectedChanged.length) {
+  if (protectedChanged.length && gateOn(root, 'stop-gate.protected')) {
     // A branch name is not a boundary (any agent can create `chore/x`); only the user-held
     // environment variable counts as sanction (ADR-0016).
     if (process.env.PIPELINE_ALLOW_PROTECTED !== '1') {
@@ -272,7 +276,9 @@ try {
   // 1. Registry freshness, for a project that keeps a registry: before its first generation
   // there is nothing to compare, and a project without a CAP model has none.
   const checker = path.join(pluginRoot(), 'scripts', 'check-docs-fresh.mjs');
-  if (exists(path.join(root, 'docs', 'registry'))) {
+  if (!gateOn(root, 'stop-gate.registry')) {
+    notes.push(`Registry freshness check switched off (${CONFIG_FILE}).`);
+  } else if (exists(path.join(root, 'docs', 'registry'))) {
     const fresh = run('node', [checker], { cwd: root, timeoutMs: 120_000 });
     if (fresh.code !== 0) {
       const fix = run('node', [checker, '--fix'], { cwd: root, timeoutMs: 180_000 });
@@ -304,7 +310,7 @@ try {
       .map((l) => l.slice(3).trim())
   );
   const missing = ['docs/STATE.md', 'docs/CHANGELOG.md'].filter((f) => !touched.has(f));
-  if (missing.length) {
+  if (missing.length && gateOn(root, 'stop-gate.docs')) {
     block(
       'docs',
       `Code changed (db/, srv/, app/, test/, _i18n/), but not updated: ${missing.join(', ')}.\n` +
@@ -312,20 +318,28 @@ try {
     );
   }
 
-  // 3. Tests
+  // 3. Tests: the command the project names (`test.command`), else `npm test` where test/ holds
+  // test files.
   const testDir = path.join(root, 'test');
   const hasTests =
     exists(testDir) && fs.readdirSync(testDir).some((f) => /\.test\.(m?js|ts)$/.test(f));
-  if (hasTests) {
-    const tests = run('npm', ['test', '--silent'], { cwd: root, timeoutMs: TEST_TIMEOUT });
+  const plan = gateOn(root, 'stop-gate.tests') ? testRun(root) : null;
+  if (!plan) {
+    notes.push(`Test run switched off (${CONFIG_FILE}).`);
+  } else if (plan.command || hasTests) {
+    const label = plan.command || 'npm test';
+    const timeoutMs = plan.timeoutMinutes * 60_000;
+    const tests = plan.command
+      ? run('sh', ['-c', plan.command], { cwd: root, timeoutMs })
+      : run('npm', ['test', '--silent'], { cwd: root, timeoutMs });
     if (tests.timedOut)
       block(
         'tests-timeout',
-        'npm test did not finish within 10 minutes. Sort out the hanging tests and finish again.'
+        `${label} did not finish within ${plan.timeoutMinutes} minutes. Sort out the hanging tests and finish again.`
       );
     if (tests.code !== 0)
-      block('tests', testFailure(root, tests.code, `${tests.stdout}\n${tests.stderr}`));
-    notes.push('npm test: passed.');
+      block('tests', testFailure(root, tests.code, `${tests.stdout}\n${tests.stderr}`, label));
+    notes.push(`${label}: passed.`);
   } else {
     notes.push(
       'The test/ directory has no tests: test run skipped. Add tests for the changed code.'

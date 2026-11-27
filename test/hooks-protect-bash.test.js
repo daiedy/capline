@@ -35,7 +35,7 @@ function decide(command, { agentId, allowProtected } = {}) {
 describe('PreToolUse Bash guardrail', () => {
   it('asks the main thread before a shell write to a protected path', () => {
     expect(decide('echo x > .claude/settings.json')).toBe('ask');
-    expect(decide("sed -i '' 's/a/b/' scripts/hooks/post-edit.mjs")).toBe('ask');
+    expect(decide("sed -i '' 's/a/b/' .claude/rules/data.md")).toBe('ask');
     expect(decide('tee .claude/settings.json < /tmp/new.json')).toBe('ask');
     expect(decide('cp /tmp/a.json .mcp.json')).toBe('ask');
     expect(decide('git checkout -- .claude/settings.json')).toBe('ask');
@@ -43,7 +43,7 @@ describe('PreToolUse Bash guardrail', () => {
 
   it('denies a subagent outright, so an unattended run never stalls on a prompt', () => {
     expect(decide('echo x > .claude/settings.json', { agentId: 'sub-1' })).toBe('deny');
-    expect(decide('printf x >> scripts/lib/mcp-audit.mjs', { agentId: 'sub-1' })).toBe('deny');
+    expect(decide('printf x >> xs-security.json', { agentId: 'sub-1' })).toBe('deny');
   });
 
   it('sees a write hidden in a heredoc or an inline script', () => {
@@ -55,10 +55,10 @@ describe('PreToolUse Bash guardrail', () => {
 
   it('leaves reads and unprotected writes alone', () => {
     expect(decide('cat .claude/settings.json')).toBe('allow');
-    expect(decide("sed -n '1,20p' scripts/hooks/post-edit.mjs")).toBe('allow');
+    expect(decide("sed -n '1,20p' .claude/rules/data.md")).toBe('allow');
     expect(decide('grep foo .claude/settings.json > /tmp/x')).toBe('allow');
     // cp reads its source: copying a protected file out of the repo is not a write to it.
-    expect(decide('cp scripts/hooks/post-edit.mjs /tmp/probe.mjs')).toBe('allow');
+    expect(decide('cp .claude/rules/data.md /tmp/probe.md')).toBe('allow');
     expect(decide("python3 - <<'PY'\nimport io\nio.open('docs/STATE.md','w').write('x')\nPY")).toBe(
       'allow'
     );
@@ -71,7 +71,7 @@ describe('PreToolUse Bash guardrail', () => {
     expect(decide('cd /tmp && echo x > .claude/worktrees/demo/f.txt')).toBe('allow');
     expect(decide('cd /tmp; echo x > .claude/settings.json', { agentId: 'sub-1' })).toBe('allow');
     // A cd inside the repo still lands on the repo's protected paths.
-    expect(decide("cd scripts && sed -i '' 's/a/b/' hooks/post-edit.mjs")).toBe('ask');
+    expect(decide("cd .claude && sed -i '' 's/a/b/' rules/data.md")).toBe('ask');
     expect(decide('cd app/products && echo x > ../../.mcp.json')).toBe('ask');
     // A directory from a variable is unknown: the session's cwd stays the base.
     expect(decide('cd "$TMPDIR" && echo x > .claude/settings.json')).toBe('ask');

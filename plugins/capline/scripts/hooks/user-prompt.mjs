@@ -11,6 +11,11 @@
  */
 import { readStdinJson, repoRoot } from '../lib/hook-utils.mjs';
 import { appendMetric } from '../lib/metrics-log.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'user-prompt')) process.exit(0);
 
 /** A skill or command token: lowercase, plugin scope allowed (`ui5:ui5-best-practices`). */
 const COMMAND = /^\/([a-z][a-z0-9:_-]{0,63})(?=\s|$)/;

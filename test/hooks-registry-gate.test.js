@@ -56,7 +56,9 @@ describe('protected-path audit of generated files (ADR-0017)', () => {
 
   it('audits every other protected path unchanged', () => {
     expect(protectedWriteHit(root, '.claude/settings.json')).toBe('.claude/**');
-    expect(protectedWriteHit(root, 'scripts/hooks/stop-gate.mjs')).toBe('scripts/hooks/**');
+    // The pipeline scripts live in the plugin now: a project file under scripts/ is its own.
+    expect(protectedWriteHit(root, 'scripts/hooks/stop-gate.mjs')).toBeNull();
+    expect(protectedWriteHit(root, 'xs-security.json')).toBe('xs-security.json');
     expect(protectedWriteHit(root, 'app/products/webapp/manifest.json')).toBe(
       'app/**/webapp/manifest.json'
     );

@@ -11,6 +11,11 @@ import { readStdinJson, repoRoot, rel, insideRepo, emitJson, exists } from '../l
 import { appendAudit, agentKey } from '../lib/mcp-audit.mjs';
 import { appendMetric } from '../lib/metrics-log.mjs';
 import { runFileChecks } from '../lib/file-checks.mjs';
+import { gateOn } from '../lib/project-config.mjs';
+
+// A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
+// .claude/pipeline.json).
+if (!gateOn(repoRoot(), 'post-edit')) process.exit(0);
 
 const STATE = 'docs/STATE.md';
 const MARKER_MAX = 80;

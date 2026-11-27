@@ -19,7 +19,7 @@ import {
   STATE_PRINT_BUDGET,
   WIKI_GENERATED_MARK,
 } from './doc-shapes.mjs';
-import { wikiRuleAreas } from './project-config.mjs';
+import { CONFIG_FILE, bundleLanguages, gateOn, wikiRuleAreas } from './project-config.mjs';
 
 const TIMEOUT = 60_000;
 const STALE_SCOPE = ['db/**', 'srv/**', 'app/**'];
@@ -333,23 +333,47 @@ function readKeys(file) {
   return keys;
 }
 
+/**
+ * The bundles of one family hold the same keys. The base bundle is `<family>.properties`; the
+ * translations are the languages the project names (`languages` of the configuration, the base one
+ * first), each of which must exist, or, when it names none, the `<family>_<lang>.properties` files
+ * that exist beside the base.
+ */
 function checkI18n(root, r) {
   const dir = path.dirname(path.resolve(root, r));
   const base = path.basename(r);
-  const isBundle = /^(i18n|messages)(_[a-z]{2}(_[A-Z]{2})?)?\.properties$/.test(base);
+  const LANG = '[a-z]{2}(?:_[A-Z]{2})?';
+  const isBundle = new RegExp(`^(i18n|messages)(_${LANG})?\\.properties$`).test(base);
   if (!isBundle) return null;
-  const family = base.replace(/(_[a-z]{2}(_[A-Z]{2})?)?\.properties$/, '');
-  const en = readKeys(path.join(dir, `${family}.properties`));
-  const ru = readKeys(path.join(dir, `${family}_ru.properties`));
-  if (!en || !ru)
-    return `i18n: ${path.relative(root, dir)} lacks the pair ${family}.properties and ${family}_ru.properties.`;
-  const missingRu = [...en].filter((k) => !ru.has(k));
-  const missingEn = [...ru].filter((k) => !en.has(k));
-  if (!missingRu.length && !missingEn.length) return null;
+  const family = base.replace(new RegExp(`(_${LANG})?\\.properties$`), '');
+  const where = path.relative(root, dir);
+  const main = readKeys(path.join(dir, `${family}.properties`));
+  const named = bundleLanguages(root);
+  const languages = named
+    ? named.slice(1)
+    : fs
+        .readdirSync(dir)
+        .map((n) => n.match(new RegExp(`^${family}_(${LANG})\\.properties$`))?.[1])
+        .filter(Boolean)
+        .sort();
+  if (!main)
+    return languages.length || named
+      ? `i18n: ${where} lacks the base bundle ${family}.properties.`
+      : null;
   const parts = [];
-  if (missingRu.length) parts.push(`missing in ${family}_ru.properties: ${missingRu.join(', ')}`);
-  if (missingEn.length) parts.push(`missing in ${family}.properties: ${missingEn.join(', ')}`);
-  return `i18n ${path.relative(root, dir)}: ${parts.join('; ')}`;
+  for (const lang of languages) {
+    const file = `${family}_${lang}.properties`;
+    const keys = readKeys(path.join(dir, file));
+    if (!keys) {
+      parts.push(`${file} is missing (languages in ${CONFIG_FILE}: ${named.join(', ')})`);
+      continue;
+    }
+    const absent = [...main].filter((k) => !keys.has(k));
+    const extra = [...keys].filter((k) => !main.has(k));
+    if (absent.length) parts.push(`missing in ${file}: ${absent.join(', ')}`);
+    if (extra.length) parts.push(`missing in ${family}.properties: ${extra.join(', ')}`);
+  }
+  return parts.length ? `i18n ${where}: ${parts.join('; ')}` : null;
 }
 
 // ADR-0018: the documents every agent reads keep a shape, so narrative cannot accumulate in them.
@@ -391,31 +415,34 @@ export function runFileChecks(root, r, { markRegistryStale = true } = {}) {
   const notes = [];
   if (!exists(path.resolve(root, r))) return notes;
 
+  // Every check has a switch (`gates` of the configuration): a project turns off the one that
+  // does not fit it and keeps the rest.
+  const on = (name) => gateOn(root, `checks.${name}`);
   if (r.endsWith('.cds')) {
-    const n = checkCds(root, r);
+    const n = on('cds') && checkCds(root, r);
     if (n) notes.push(n);
   } else if (isUnder(r, ['srv/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.js'])) {
-    notes.push(...checkJs(root, r));
+    if (on('format')) notes.push(...checkJs(root, r));
   } else if (isUnder(r, UI5_SCOPE)) {
-    notes.push(...checkUi5(root, r));
+    if (on('ui5')) notes.push(...checkUi5(root, r));
   }
   if (isUnder(r, ['_i18n/**/*.properties', 'app/**/webapp/i18n/**/*.properties'])) {
-    const n = checkI18n(root, r);
+    const n = on('i18n') && checkI18n(root, r);
     if (n) notes.push(n);
   }
   {
-    const n = checkCyrillic(root, r);
+    const n = on('cyrillic') && checkCyrillic(root, r);
     if (n) notes.push(n);
   }
-  for (const check of [
-    checkSandboxHtml,
-    checkSandboxConfig,
-    checkUi5Yaml,
-    checkTemplateNamespace,
-    checkMockdata,
-    checkDocShapes,
+  for (const [name, check] of [
+    ['sandbox', checkSandboxHtml],
+    ['sandbox', checkSandboxConfig],
+    ['ui5yaml', checkUi5Yaml],
+    ['templates', checkTemplateNamespace],
+    ['mockdata', checkMockdata],
+    ['docs', checkDocShapes],
   ]) {
-    const n = check(root, r);
+    const n = on(name) && check(root, r);
     if (n) notes.push(n);
   }
 

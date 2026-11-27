@@ -20,7 +20,10 @@ export function pickLang(env = process.env, settings = null) {
   const fromEnv = (env.PIPELINE_LANG || '').trim().toLowerCase();
   if (fromEnv) return fromEnv;
   const fromSettings = (settings?.env?.PIPELINE_LANG || '').trim().toLowerCase();
-  return fromSettings || DEFAULT_LANG;
+  if (fromSettings) return fromSettings;
+  // The `language` option of the plugin, when the user set one (plugin.json `userConfig`).
+  const fromOption = (env.CLAUDE_PLUGIN_OPTION_LANGUAGE || '').trim().toLowerCase();
+  return fromOption || DEFAULT_LANG;
 }
 
 /**

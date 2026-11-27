@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { run, repoRoot, readSection, readJsonl, exists } from './hook-utils.mjs';
+import { backlogTracker } from './project-config.mjs';
 import { HISTORY_FILE, renderBriefingLine } from './pipeline-metrics.mjs';
 import { pickLang, readLocalSettings, loadBundle, t } from './i18n.mjs';
 import { projectNow, stateDrift } from './state-now.mjs';
@@ -115,6 +116,8 @@ export function recommend(queue) {
 
 /** `gh issue list` with a cache in .pipeline/issues.json; never throws. */
 export function fetchIssues(root = repoRoot(), { timeoutMs = 8_000 } = {}) {
+  // A project without a tracker has no queue and makes no call (`tracker` in the configuration).
+  if (backlogTracker(root) === 'none') return { issues: [], source: 'off', fetchedAt: null };
   const cachePath = path.join(root, CACHE_FILE);
   const res = run(
     'gh',
@@ -273,6 +276,7 @@ export function renderBriefing({
   if (source === 'cache')
     lines.push(t(bundle, 'briefing.github.cached', (fetchedAt || '').slice(0, 10)));
   if (source === 'none') lines.push(t(bundle, 'briefing.github.down'));
+  else if (source === 'off') lines.push(t(bundle, 'briefing.tracker.off'));
   else lines.push(renderQueueLine(bundle, queue), renderRecommendation(bundle, rec));
   if (metrics) lines.push(renderBriefingLine(metrics, bundle));
   lines.push(t(bundle, 'briefing.debt', debt));
