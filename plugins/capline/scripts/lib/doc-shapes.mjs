@@ -461,13 +461,13 @@ function wikiFormatErrors(meta, folder, areas) {
   const id = one('id');
   if (id && !new RegExp(`^BR-(${areas.join('|')})-\\d{3}$`).test(id))
     errors.push(
-      `id ${id} must be BR-<AREA>-NNN, AREA one of ${areas.join(', ')} (node scripts/wiki.mjs next-id <AREA>)`
+      `id ${id} must be BR-<AREA>-NNN, AREA one of ${areas.join(', ')} (capline wiki next-id <AREA>)`
     );
   const status = one('status');
   if (status && !WIKI_RULE_STATUSES.includes(status))
     errors.push(`status ${status} must be one of ${WIKI_RULE_STATUSES.join(', ')}`);
   if (Object.hasOwn(meta, 'verified') && !/^[0-9a-f]{16}$/.test(one('verified')))
-    errors.push('verified must be the 16-hex hash that node scripts/wiki.mjs confirm writes');
+    errors.push('verified must be the 16-hex hash that capline wiki confirm writes');
   if (folder === 'decisions' && Object.hasOwn(meta, 'adr')) {
     const adr = [meta.adr].flat();
     if (!adr.length || adr.some((a) => !/^ADR-\d{4}$/.test(a)))

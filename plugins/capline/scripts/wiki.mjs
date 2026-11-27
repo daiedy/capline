@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Lookup CLI of the business-rules wiki (ADR-0030 decisions 5-7). The lookups read the committed
- * docs/wiki/graph.json (npm run docs:wiki); next-id, confirm, audit and export read the pages.
+ * docs/wiki/graph.json (capline gen-wiki); next-id, confirm, audit and export read the pages.
  * Runs from the project root or any folder below it: the root is the nearest folder, from the
  * working directory up to the top of its git checkout, that holds docs/wiki/; without one every
  * command exits 1 instead of answering as for an empty wiki. One command per call:
@@ -51,7 +51,7 @@ import {
 } from './gen-wiki.mjs';
 
 const MESSAGES = '_i18n/messages.properties';
-const USAGE = `usage: node scripts/wiki.mjs <command>
+const USAGE = `usage: capline wiki <command>
   find <term>         pages naming the term in their frontmatter, title or summary
   related <page>      pages the page links to and pages linking to it
   for-path <file>     pages whose code names the file (read them before editing it)
@@ -160,7 +160,7 @@ function repoPath(root, p) {
 export function readGraph(root) {
   requireWiki(root);
   const file = join(root, GRAPH);
-  if (!existsSync(file)) throw new Error(`${GRAPH} is missing: run npm run docs:wiki`);
+  if (!existsSync(file)) throw new Error(`${GRAPH} is missing: run capline gen-wiki`);
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
@@ -374,7 +374,7 @@ export async function auditWiki(root) {
       if (!codeFiles(root, [glob]).length)
         findings.push(`${p.path}: code entry ${glob} matches no file`);
     }
-    const fix = `update the page to the code, then node scripts/wiki.mjs confirm ${p.path}`;
+    const fix = `update the page to the code, then capline wiki confirm ${p.path}`;
     if (!p.meta.verified) findings.push(`${p.path}: no verified stamp; ${fix}`);
     else if (p.meta.verified !== p.codeHash)
       findings.push(`${p.path}: code changed since verified (${p.meta.verified}); ${fix}`);

@@ -233,7 +233,7 @@ describe('OpenAPI document of CatalogService (ADR-0029 decision 4)', () => {
       expect(documents(out)).toEqual(['CatalogService.openapi3.json']);
       expect(documents(path.join(root, API_DIR))).toEqual(['CatalogService.openapi3.json']);
       const fresh = readFileSync(path.join(out, 'CatalogService.openapi3.json'), 'utf8');
-      // On a difference: npm run docs:api (or npm run docs:registry), never a hand edit.
+      // On a difference: capline api-docs (or capline registry), never a hand edit.
       expect(committed).toBe(stampOpenApi(fresh, hash));
     } finally {
       rmSync(out, { recursive: true, force: true });

@@ -37,6 +37,19 @@ export function pluginRoot() {
 }
 
 /**
+ * The role of an agent type: the type without the plugin it comes from. Claude Code names a plugin
+ * agent `<plugin>:<type>` (nested folders add segments), a project's own agent by its bare type;
+ * the role tables of the pipeline (briefs, phases) are keyed by the bare type.
+ * @param {string} agentType the agent type as a hook input gives it
+ * @returns {string} the last segment; '' for an empty type
+ */
+export function agentRole(agentType) {
+  return String(agentType ?? '')
+    .split(':')
+    .pop();
+}
+
+/**
  * `require` as the project resolves it. A script of the plugin lives outside the project, so a
  * bare import of a package the project installs (`@sap/cds`) would not find it from here.
  * @param {string} root project root

@@ -12,7 +12,7 @@ Goal: in one pass understand what changed in the upstream dependencies the proje
 
 ```bash
 export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
-node scripts/watch-releases.mjs --out "$SCRATCHPAD/release-diff.md"
+capline watch-releases --out "$SCRATCHPAD/release-diff.md"
 ```
 
 `$SCRATCHPAD` is the scratchpad directory of the session. The script updates `docs/upstream/versions.json` itself. If the output contains an `## Errors` section, list those sources in the digest as "not checked" and draw no conclusions from them.

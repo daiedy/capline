@@ -15,6 +15,6 @@ Follow the "New entity" pattern from `docs/architecture/PATTERNS.md` and the rul
 4. Data: `cds add data --filter <Name> --records 10`, then replace the placeholders with real values, keep the UUIDs.
 5. UI: `app/<app>/annotations/<Name>.cds` following `templates/annotations-ui.cds`, include it in `app/<app>/annotations.cds`. Add a page for the new entity only via Fiori MCP (`list_functionality` → `execute_functionality`), then `run_manifest_validation`.
 6. Checks: `cds compile srv --to json`, `npm run lint`, snapshot update `cds compile '*' --to edmx-v4 -s <Service> -l en > app/<app>/webapp/localService/metadata.xml`, a test in `test/<service>.test.js` (list, create, mandatory fields), `npx vitest -u` for the metadata snapshot with an entry in CHANGELOG, `npm test`, `npm run lint` in `app/<app>`.
-7. `npm run docs:registry`, lines in `docs/CHANGELOG.md`, update of `docs/STATE.md`.
+7. `capline registry`, lines in `docs/CHANGELOG.md`, update of `docs/STATE.md`.
 
 Report in the protocol format.

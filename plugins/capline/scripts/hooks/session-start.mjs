@@ -112,7 +112,7 @@ try {
     now = collected.now;
     briefing = renderBriefing(collected);
   } catch (e) {
-    briefing = `## Briefing\nunavailable (${e.message}); run node scripts/backlog.mjs briefing.`;
+    briefing = `## Briefing\nunavailable (${e.message}); run capline backlog briefing.`;
   }
   out.push('', briefing);
   const drift = now && driftKey(now);

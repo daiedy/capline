@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sections, subsections, lineOf, criteriaPhaseOf, readersOf } from './doc-shapes.mjs';
 import { stepRows, planAssignments } from './pipeline-metrics.mjs';
-import { sha256, BRIEF_DIR } from './hook-utils.mjs';
+import { sha256, agentRole, BRIEF_DIR } from './hook-utils.mjs';
 
 /** SCREENS.md sections written for the plan gate: in no brief. */
 export const PLAN_GATE_SCREENS = Object.freeze([
@@ -106,7 +106,7 @@ const block = (sec) => (sec.heading ? [sec.heading, ...sec.lines] : sec.lines);
 
 /** Path of the brief of an agent type and phase, repo-relative posix. */
 export function briefPath(agentType, phase) {
-  return `${BRIEF_DIR}/${agentType}-${phase}.md`;
+  return `${BRIEF_DIR}/${agentRole(agentType)}-${phase}.md`;
 }
 
 /**
@@ -121,6 +121,7 @@ export function briefPath(agentType, phase) {
  *   without a Steps table or no step row of the type in any phase
  */
 export function briefPhase(docs, agentType, phase) {
+  agentType = agentRole(agentType);
   if (!Object.hasOwn(BRIEF_ROLES, agentType)) return null;
   const own = planAssignments(docs?.plan)?.get(agentType);
   if (!own) return null;
@@ -316,6 +317,7 @@ function notIncludedLine(o) {
  *   plan without a Steps table, or no step row of the agent type in that phase
  */
 export function briefFor(docs, agentType, phase, current = phase) {
+  agentType = agentRole(agentType);
   const role = Object.hasOwn(BRIEF_ROLES, agentType) ? BRIEF_ROLES[agentType] : null;
   const table = role && docs?.plan ? stepRows(docs.plan) : null;
   if (!table) return null;
@@ -483,7 +485,7 @@ export function ceilingFindings(name, briefs, budget) {
     .filter(({ brief }) => brief.bytes > ceilings[brief.group])
     .map(
       ({ agentType, phase, brief }) =>
-        `brief ${briefPath(agentType, phase)}: ${grouped(brief.bytes)} bytes, above the ${brief.group} ceiling of ${grouped(ceilings[brief.group])} bytes in ${BUDGET_FILE} (node scripts/feature-brief.mjs ${name} ${agentType} ${phase} writes it)`
+        `brief ${briefPath(agentType, phase)}: ${grouped(brief.bytes)} bytes, above the ${brief.group} ceiling of ${grouped(ceilings[brief.group])} bytes in ${BUDGET_FILE} (capline brief ${name} ${agentType} ${phase} writes it)`
     );
 }
 

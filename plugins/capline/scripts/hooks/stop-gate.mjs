@@ -278,7 +278,7 @@ try {
       const fix = run('node', [checker, '--fix'], { cwd: root, timeoutMs: 180_000 });
       if (fix.code !== 0) {
         const head = 'The documentation registry is stale and automatic regeneration failed';
-        const foot = 'Run `npm run docs:registry` and fix the error.';
+        const foot = 'Run `capline registry` and fix the error.';
         block(
           'registry',
           relay(

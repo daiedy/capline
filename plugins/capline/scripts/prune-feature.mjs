@@ -3,7 +3,7 @@
  * Prunes a finished feature folder to SUMMARY.md (ADR-0019): the full record (PLAN, CONTEXT,
  * SCREENS, REVIEW, VERIFICATION, screenshots, research) stays in git history and is linked from
  * SUMMARY.md by a permalink to the last commit that touched the folder. Run by the /feature
- * orchestrator in phase 7 after the documentation commit: node scripts/prune-feature.mjs <name>
+ * orchestrator in phase 7 after the documentation commit: capline prune-feature <name>
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { run, repoRoot } from './lib/hook-utils.mjs';
 
 const name = process.argv[2];
 if (!name) {
-  process.stderr.write('usage: node scripts/prune-feature.mjs <feature-name>\n');
+  process.stderr.write('usage: capline prune-feature <feature-name>\n');
   process.exit(2);
 }
 const root = repoRoot();

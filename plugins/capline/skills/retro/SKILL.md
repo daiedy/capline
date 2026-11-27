@@ -10,7 +10,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash(git *), Bash(node *), Bash(np
 
 ## 1. Collect the facts
 
-`git log --oneline -20`, `git diff --stat HEAD~5`, the agents' reports of this session, red checks, repeated rounds, hook blocks, entries in `docs/LESSONS.md` marked `Pending`. MCP audit: `.pipeline/mcp-audit-*.jsonl` (ADR-0014), count `justification` and `skipped-unjustified` records per `agentType`; a repeated justified skip becomes an exception in `MCP_RULES` (`scripts/lib/mcp-audit.mjs`), an unjustified one a stricter check or a prompt line. Session metrics: `node scripts/metrics.mjs session --json` (gate blocks by reason, rework launches).
+`git log --oneline -20`, `git diff --stat HEAD~5`, the agents' reports of this session, red checks, repeated rounds, hook blocks, entries in `docs/LESSONS.md` marked `Pending`. MCP audit: `.pipeline/mcp-audit-*.jsonl` (ADR-0014), count `justification` and `skipped-unjustified` records per `agentType`; a repeated justified skip becomes an exception in `MCP_RULES` (`scripts/lib/mcp-audit.mjs`), an unjustified one a stricter check or a prompt line. Session metrics: `capline metrics session --json` (gate blocks by reason, rework launches).
 
 ## 2. Name the cause of each failure
 
@@ -29,7 +29,7 @@ Knowledge (documentation or MCP was insufficient), rules (a rule was missing or 
 
 ## 4. Apply the transfers
 
-Edit the destination. `.claude/**` and `scripts/hooks/**` are protected: apply with `PIPELINE_ALLOW_PROTECTED=1` only when the user asked for the retro, otherwise show the diff and wait. After a hook change run the smoke test (pipe a sample JSON into the hook) and `node --check`. A prompt, rule or skill that grew fails `test/prompt-budget.test.js`; when the growth is the decision, run `node scripts/prompt-budget.mjs --record` and put the new size into the CHANGELOG line (ADR-0018). Then review `.claude/agent-memory/<role>/`: every topic names the ADR or mechanism it depends on; delete a topic whose ADR is superseded, together with its index line.
+Edit the destination. `.claude/**` and `scripts/hooks/**` are protected: apply with `PIPELINE_ALLOW_PROTECTED=1` only when the user asked for the retro, otherwise show the diff and wait. After a hook change run the smoke test (pipe a sample JSON into the hook) and `node --check`. A prompt, rule or skill that grew fails `test/prompt-budget.test.js`; when the growth is the decision, run `node tools/prompt-budget.mjs --record` and put the new size into the CHANGELOG line (ADR-0018). Then review `.claude/agent-memory/<role>/`: every topic names the ADR or mechanism it depends on; delete a topic whose ADR is superseded, together with its index line.
 
 ## 5. Rewrite LESSONS
 

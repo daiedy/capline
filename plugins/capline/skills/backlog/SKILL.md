@@ -11,11 +11,11 @@ The issue is the only store of a planned feature: no folder, no file in the repo
 
 ## No argument: the queue
 
-Run `node scripts/backlog.mjs briefing` and show its output as is (it is already in `PIPELINE_LANG`). Then offer the next command from the "Recommended now" line.
+Run `capline backlog briefing` and show its output as is (it is already in `PIPELINE_LANG`). Then offer the next command from the "Recommended now" line.
 
 ## `#N prio P1|P2|P3` and `#N blocked-by #M ...`
 
-`node scripts/backlog.mjs prio N P1` or `node scripts/backlog.mjs blocked-by N 3 4` (no numbers: clears the blockers). Show the new queue with `node scripts/backlog.mjs list`.
+`capline backlog prio N P1` or `capline backlog blocked-by N 3 4` (no numbers: clears the blockers). Show the new queue with `capline backlog list`.
 
 ## A description: a new issue
 
@@ -27,5 +27,5 @@ Run `node scripts/backlog.mjs briefing` and show its output as is (it is already
    - `## Scope hints for architect`: only what the user said or what is visible without research (one look at the registry); the research belongs to `/spec`;
    - `## Questions for the plan gate`: one per line.
 4. Ask once with AskUserQuestion: priority (default P2) and blockers (default none), unless the request already states them.
-5. `node scripts/backlog.mjs create --title "<title>" --body-file .pipeline/new-issue.md --prio P2`; then `node scripts/backlog.mjs list` and tell the user the URL and the position in the queue.
+5. `capline backlog create --title "<title>" --body-file .pipeline/new-issue.md --prio P2`; then `capline backlog list` and tell the user the URL and the position in the queue.
 6. `gh` unavailable or offline: stop and say so; do not fall back to a file.

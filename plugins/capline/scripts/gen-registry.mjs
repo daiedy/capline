@@ -2,7 +2,7 @@
 // Generates docs/registry/*.md from the effective CDS model and project sources, the OpenAPI
 // documents of docs/api through scripts/gen-api-docs.mjs (ADR-0029 decision 4) and the generated
 // files of docs/wiki through scripts/gen-wiki.mjs (ADR-0030 decision 4).
-// Output files are overwritten; never edit them by hand. Run: npm run docs:registry
+// Output files are overwritten; never edit them by hand. Run: capline registry
 import {
   readFileSync,
   writeFileSync,

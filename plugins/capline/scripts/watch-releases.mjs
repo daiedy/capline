@@ -8,10 +8,10 @@
  * (skill `upstream-check`) only reads the diff this script produces.
  *
  * Usage:
- *   node scripts/watch-releases.mjs                 # update state, print Markdown diff
- *   node scripts/watch-releases.mjs --dry-run       # print diff, do not write state
- *   node scripts/watch-releases.mjs --out diff.md   # also write the Markdown diff to a file
- *   node scripts/watch-releases.mjs --json          # print machine-readable diff on stdout
+ *   capline watch-releases                 # update state, print Markdown diff
+ *   capline watch-releases --dry-run       # print diff, do not write state
+ *   capline watch-releases --out diff.md   # also write the Markdown diff to a file
+ *   capline watch-releases --json          # print machine-readable diff on stdout
  *
  * Exit code: 0, or 1 when every source failed to load.
  */

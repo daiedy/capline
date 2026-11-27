@@ -2,11 +2,11 @@
 /**
  * Role briefs of a feature (ADR-0031 decision 2), built by scripts/lib/feature-brief.mjs from
  * docs/features/<name>/. Run from the repository root:
- *   node scripts/feature-brief.mjs <name> <agent-type> <phase>  writes .pipeline/brief/<agent-type>-<phase>.md
+ *   capline brief <name> <agent-type> <phase>  writes .pipeline/brief/<agent-type>-<phase>.md
  *                                                              and prints its path, bytes and sections
- *   node scripts/feature-brief.mjs <name> --all                 lists the brief of every agent type and
+ *   capline brief <name> --all                 lists the brief of every agent type and
  *                                                              phase of the Steps table, with the ceilings
- *   node scripts/feature-brief.mjs <name> --record              raises the ceiling of each role group in
+ *   capline brief <name> --record              raises the ceiling of each role group in
  *                                                              test/context-budget.json to the feature's
  *                                                              largest brief; never lowers one (Q10)
  * `--record` is a ratchet like scripts/prompt-budget.mjs --record: run it only by a retro decision,
@@ -30,7 +30,7 @@ const [name, second, phase] = process.argv.slice(2);
 
 function usage() {
   process.stderr.write(
-    'usage: node scripts/feature-brief.mjs <name> <agent-type> <phase> | <name> --all | <name> --record\n'
+    'usage: capline brief <name> <agent-type> <phase> | <name> --all | <name> --record\n'
   );
   process.exit(2);
 }

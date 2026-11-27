@@ -5,8 +5,8 @@
 // (-l en), one file per service. The server URL
 // comes from the converter and the service's @protocol, never from a path formula here. Every file
 // is stamped with the registry sources hash in info['x-sources'], which check-docs-fresh.mjs reads.
-// Output is overwritten; never edit it by hand. Run: npm run docs:api (alone) or
-// npm run docs:registry (together with docs/registry).
+// Output is overwritten; never edit it by hand. Run: capline api-docs (alone) or
+// capline registry (together with docs/registry).
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';

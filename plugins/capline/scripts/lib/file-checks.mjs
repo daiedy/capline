@@ -372,14 +372,14 @@ function checkDocShapes(root, r) {
     if (path.posix.basename(r).startsWith('_') || t.startsWith(WIKI_GENERATED_MARK)) return null;
     const errors = wikiPageShapeErrors(t, r, wikiRuleAreas(root));
     return errors.length
-      ? `${r} must keep the page shape of its wiki folder (ADR-0030 decision 1); node scripts/check-docs-fresh.mjs blocks until it does:\n  ${errors.join('\n  ')}`
+      ? `${r} must keep the page shape of its wiki folder (ADR-0030 decision 1); capline check-docs blocks until it does:\n  ${errors.join('\n  ')}`
       : null;
   }
   const m = r.match(/^docs\/features\/[^/]+\/(PLAN|CONTEXT)\.md$/);
   if (!m) return null;
   const errors = m[1] === 'PLAN' ? planShapeErrors(text()) : contextShapeErrors(text());
   return errors.length
-    ? `${r} must keep the shape of templates/feature/${m[1]}.md (ADR-0018); the phase 1 gate runs node scripts/check-feature-docs.mjs:\n  ${errors.join('\n  ')}`
+    ? `${r} must keep the shape of templates/feature/${m[1]}.md (ADR-0018); the phase 1 gate runs capline check-feature:\n  ${errors.join('\n  ')}`
     : null;
 }
 
@@ -422,7 +422,7 @@ export function runFileChecks(root, r, { markRegistryStale = true } = {}) {
   if (isUnder(r, STALE_SCOPE) && !isUnder(r, STALE_EXCLUDE)) {
     if (markRegistryStale) markStale(root, r);
     notes.push(
-      'The docs/registry registry is marked stale; before finishing the task run `npm run docs:registry` and update docs/STATE.md and docs/CHANGELOG.md.'
+      'The docs/registry registry is marked stale; before finishing the task run `capline registry` and update docs/STATE.md and docs/CHANGELOG.md.'
     );
   }
   return notes;

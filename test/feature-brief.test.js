@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import {
   briefFor,
   allBriefs,
+  briefPath,
   briefPhase,
   phaseLabel,
 } from '../plugins/capline/scripts/lib/feature-brief.mjs';
@@ -412,6 +413,19 @@ describe('role brief (ADR-0031 decision 2)', () => {
     const docsOmitted = section(docs.text, '## Not included').join('\n');
     expect(docsOmitted).toContain(`\`${C}\` (whole file)`);
     expect(docsOmitted).toContain(`\`${S}\` (whole file): 5 sections`);
+  });
+
+  it('a plugin agent gets the brief of its role', () => {
+    // Claude Code names a plugin agent `<plugin>:<type>`; the roles are keyed by the bare type.
+    const bare = briefFor(DOCS, 'cap-backend-dev', 2);
+    expect(briefFor(DOCS, 'capline:cap-backend-dev', 2).text).toBe(bare.text);
+    expect(briefPhase(DOCS, 'capline:cap-backend-dev', 5)).toBe(
+      briefPhase(DOCS, 'cap-backend-dev', 5)
+    );
+    // A whole reader stays one with the prefix, and the file name carries no colon.
+    expect(briefFor(DOCS, 'capline:reviewer', 5)).toBeNull();
+    expect(briefPath('capline:cap-backend-dev', 2)).toBe(briefPath('cap-backend-dev', 2));
+    expect(briefPath('capline:cap-backend-dev', 2)).not.toContain(':');
   });
 
   it('a brief over its recorded ceiling fails the feature check', () => {

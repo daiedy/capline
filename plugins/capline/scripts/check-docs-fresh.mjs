@@ -54,7 +54,7 @@ if (reasons.length && fix) {
 if (reasons.length) {
   console.error('The documentation registry is stale:');
   for (const r of reasons) console.error(`  - ${r}`);
-  console.error('Run: npm run docs:registry (or node scripts/check-docs-fresh.mjs --fix)');
+  console.error('Run: capline registry (or capline check-docs --fix)');
   process.exit(1);
 }
 console.log('docs/registry is fresh.');

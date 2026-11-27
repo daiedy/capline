@@ -12,7 +12,7 @@
 // OpenAPI documents without their own stamp and the files the pages name in `code` (graph.json
 // holds their current hash); it has no date, so a second run writes the same bytes. wikiStatus()
 // is the freshness and lint check scripts/check-docs-fresh.mjs runs.
-// Run: npm run docs:wiki (alone) or npm run docs:registry (after the OpenAPI export).
+// Run: capline gen-wiki (alone) or capline registry (after the OpenAPI export).
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -593,7 +593,7 @@ function renderApiPage(api, pages, hash) {
     `# ${title}`,
     '',
     ...(json.info?.description ? [json.info.description, ''] : []),
-    `Generated from the committed OpenAPI document ${linkFrom(at, doc, posix.basename(doc))} (\`npm run docs:registry\`); the elements of each entity with their types are in ${linkFrom(at, 'docs/registry/DOMAIN-MODEL.md', 'DOMAIN-MODEL.md')}. A description here is a doc comment in \`db/\` or \`srv/\`: change it there and regenerate.`,
+    `Generated from the committed OpenAPI document ${linkFrom(at, doc, posix.basename(doc))} (\`capline registry\`); the elements of each entity with their types are in ${linkFrom(at, 'docs/registry/DOMAIN-MODEL.md', 'DOMAIN-MODEL.md')}. A description here is a doc comment in \`db/\` or \`srv/\`: change it there and regenerate.`,
     '',
     '## Access',
     '',
@@ -757,7 +757,7 @@ export function wikiStatus(root) {
   for (const path of expected.keys()) {
     const abs = join(root, path);
     const recorded = path === GRAPH ? graphRecordedHash(abs) : recordedHash(abs);
-    if (!existsSync(abs)) reasons.push(`${path}: missing; run npm run docs:wiki`);
+    if (!existsSync(abs)) reasons.push(`${path}: missing; run capline gen-wiki`);
     else if (!recorded)
       reasons.push(`${path}: no generator stamp (${path === GRAPH ? 'x-sources' : 'header'})`);
     else if (recorded !== hash)

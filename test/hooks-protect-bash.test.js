@@ -63,7 +63,7 @@ describe('PreToolUse Bash guardrail', () => {
       'allow'
     );
     expect(decide('npm test')).toBe('allow');
-    expect(decide('npm run docs:registry')).toBe('allow');
+    expect(decide('capline registry')).toBe('allow');
   });
 
   it('resolves relative paths against a leading cd', () => {

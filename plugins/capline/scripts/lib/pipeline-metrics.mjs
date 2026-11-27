@@ -30,7 +30,7 @@ import { TURN_NOTE_EVENT } from './turn-budget.mjs';
 import { sections, cellsOf } from './doc-shapes.mjs';
 import { ruleFor, editedFiles, mcpGaps } from './mcp-audit.mjs';
 import { phaseOf, featureNameOf } from './state-now.mjs';
-import { BRIEF_DIR, pluginRoot } from './hook-utils.mjs';
+import { BRIEF_DIR, agentRole, pluginRoot } from './hook-utils.mjs';
 import { t } from './i18n.mjs';
 
 // The readers of a `Phase:` and a `Feature:` value live with the reader of the `## Now` lines.
@@ -156,7 +156,7 @@ export function sumCost(parts) {
 // ---------- D11, D12: phases and rework ----------
 
 export function homePhase(agentType) {
-  const p = HOME_PHASE[agentType];
+  const p = HOME_PHASE[agentRole(agentType)];
   return p === undefined ? OTHER : String(p);
 }
 
@@ -293,7 +293,7 @@ export function reworkOf(launches, markers, plan = null) {
   const planned = (type, test) => [...(plan?.get(type) ?? [])].some(test);
   let highest = 0;
   return launches.map((l) => {
-    const home = HOME_PHASE[l.agentType];
+    const home = HOME_PHASE[agentRole(l.agentType)];
     if (typeof home !== 'number') return false;
     if (markers.length) {
       if (l.ts == null || l.ts < markers[0].t) return false;

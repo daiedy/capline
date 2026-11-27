@@ -14,7 +14,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { readStdinJson, repoRoot, rel, insideRepo, sha256, emitJson } from '../lib/hook-utils.mjs';
+import {
+  readStdinJson,
+  repoRoot,
+  rel,
+  insideRepo,
+  sha256,
+  emitJson,
+  agentRole,
+} from '../lib/hook-utils.mjs';
 import { metricsAgent, readMetrics, recordGate } from '../lib/metrics-log.mjs';
 import { activeFeature } from '../lib/state-now.mjs';
 import { readLedger, appendLedger, readVerdict } from '../lib/read-ledger.mjs';
@@ -35,7 +43,7 @@ async function briefOf(root, input, agent, file) {
   if (file !== `${dir}PLAN.md` && file !== `${dir}CONTEXT.md`) return null;
   // Loaded only for a feature document: every other Read stays off the brief builder.
   const { BRIEF_ROLES, briefPath } = await import('../lib/feature-brief.mjs');
-  if (!Object.hasOwn(BRIEF_ROLES, input.agent_type || '')) return null;
+  if (!Object.hasOwn(BRIEF_ROLES, agentRole(input.agent_type))) return null;
   const last = readMetrics(root, input.session_id)
     .filter((r) => r.event === 'brief' && r.agent === agent && r.feature === name)
     .at(-1);

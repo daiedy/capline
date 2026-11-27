@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// The command line of the pipeline: one name for every script of the plugin. Claude Code puts
+// this folder on the PATH of its Bash tool; a terminal or a CI job calls it by path.
+// The command runs in the working directory, which names the project (see repoRoot()).
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+
+const COMMANDS = {
+  wiki: ['wiki.mjs', 'look up and audit the business-rules wiki'],
+  'gen-wiki': ['gen-wiki.mjs', 'regenerate the wiki indexes and the link graph'],
+  registry: ['gen-registry.mjs', 'regenerate docs/registry, the API documents and the wiki files'],
+  'api-docs': ['gen-api-docs.mjs', 'regenerate the OpenAPI documents'],
+  'check-docs': ['check-docs-fresh.mjs', 'check that the generated documents are fresh (--fix)'],
+  backlog: ['backlog.mjs', 'the backlog queue and its issues'],
+  metrics: ['metrics.mjs', 'cost, time and context of a feature'],
+  brief: ['feature-brief.mjs', 'the role briefs of a feature'],
+  'check-feature': ['check-feature-docs.mjs', 'check the documents of a feature'],
+  'prune-feature': ['prune-feature.mjs', 'keep only the summary of a finished feature'],
+  'watch-releases': ['watch-releases.mjs', 'new releases of the upstream dependencies'],
+};
+
+const [command, ...args] = process.argv.slice(2);
+if (!command || !Object.hasOwn(COMMANDS, command)) {
+  const width = Math.max(...Object.keys(COMMANDS).map((c) => c.length));
+  const lines = Object.entries(COMMANDS).map(([c, [, what]]) => `  ${c.padEnd(width)}  ${what}`);
+  process.stderr.write(`usage: capline <command> [arguments]\n${lines.join('\n')}\n`);
+  process.exit(command === undefined || command === '--help' || command === 'help' ? 0 : 1);
+}
+const script = path.resolve(import.meta.dirname, '..', 'scripts', COMMANDS[command][0]);
+const res = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit' });
+process.exit(res.status ?? 1);

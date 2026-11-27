@@ -96,6 +96,19 @@ const gateRecord = (hook, agent, agentType, why) => ({
 });
 
 describe('SubagentStart brief (ADR-0031 decision 2)', () => {
+  it('a plugin agent, named with the plugin prefix, gets the brief of its role', () => {
+    const session = 'ctx-brief-prefixed';
+    const bare = start(session, 'p1', 'cap-backend-dev');
+    const prefixed = start(session, 'p2', 'capline:cap-backend-dev');
+    expect(prefixed.status, prefixed.stderr).toBe(0);
+    expect(json(prefixed).hookSpecificOutput).toEqual(json(bare).hookSpecificOutput);
+    // The records keep the type as Claude Code names it; the limit is the same agent file.
+    expect(metrics(session).filter((r) => r.event === 'agent-start')).toEqual([
+      { event: 'agent-start', agent: 'p1', agentType: 'cap-backend-dev', maxTurns: 60 },
+      { event: 'agent-start', agent: 'p2', agentType: 'capline:cap-backend-dev', maxTurns: 60 },
+    ]);
+  });
+
   it('SubagentStart hands the brief whole or by path', () => {
     const session = 'ctx-brief';
     let res = start(session, 'b1', 'cap-backend-dev');

@@ -16,11 +16,11 @@ You are the orchestrator. You do not write code yourself, you delegate to subage
    - **autonomous**: stop only at plan approval and on red checks;
    - **manual**: wait after each phase, do not run checks automatically.
 2. Check that the tree is clean: `git status --porcelain`. If there are foreign changes, ask whether to continue. `git fetch origin`: if `origin/main` has commits that `main` lacks (Dependabot or pull-request merges), say so and merge them into `main` before branching.
-3. Create the branch `feature/<name>` and the directory `docs/features/<name>/`. For an issue: `node scripts/backlog.mjs status N in-progress`; the STATE `Feature` line reads `<name> (#N)`.
+3. Create the branch `feature/<name>` and the directory `docs/features/<name>/`. For an issue: `capline backlog status N in-progress`; the STATE `Feature` line reads `<name> (#N)`.
 
 ## Phase 1. Research and plan
 
-Delegate to `architect`: write CONTEXT.md (the implementers' brief), PLAN.md and, for experiments and framework facts, `research/*.md`; a PLAN.md left by `/spec` is reviewed, not rewritten. If the feature has a UI, after architect delegate to `ux-designer` for SCREENS.md. Gate: run `node scripts/check-feature-docs.mjs <name>` and hand a red result back to `architect`; then show the user the plan, the `## Alternatives` of SCREENS.md for a new screen shape with their mockups, and the open questions; do not proceed without an explicit "approved" (in all modes). On approval, `architect` sets the ADR status by replacing the whole `Status:` sentence with the accepted form from `templates/adr.md`, never by appending to the proposed one.
+Delegate to `architect`: write CONTEXT.md (the implementers' brief), PLAN.md and, for experiments and framework facts, `research/*.md`; a PLAN.md left by `/spec` is reviewed, not rewritten. If the feature has a UI, after architect delegate to `ux-designer` for SCREENS.md. Gate: run `capline check-feature <name>` and hand a red result back to `architect`; then show the user the plan, the `## Alternatives` of SCREENS.md for a new screen shape with their mockups, and the open questions; do not proceed without an explicit "approved" (in all modes). On approval, `architect` sets the ADR status by replacing the whole `Status:` sentence with the accepted form from `templates/adr.md`, never by appending to the proposed one.
 
 ## Phase 2. Backend
 
@@ -40,11 +40,11 @@ Delegate to `reviewer`. Gate: zero blocking findings. Send the findings to the c
 
 ## Phase 6. Documentation
 
-Delegate to `docs-keeper`: registry, CHANGELOG, STATE, SUMMARY, LESSONS, the wiki pages of the changed files (rule pages with History rows, a new rule page, the digest of a new ADR; `docs/wiki/`), and a line in PATTERNS for a new pattern. Gate: `node scripts/check-docs-fresh.mjs` green and `node scripts/wiki.mjs audit` prints `wiki audit: clean`. Commit `docs: <name> summary and registry`.
+Delegate to `docs-keeper`: registry, CHANGELOG, STATE, SUMMARY, LESSONS, the wiki pages of the changed files (rule pages with History rows, a new rule page, the digest of a new ADR; `docs/wiki/`), and a line in PATTERNS for a new pattern. Gate: `capline check-docs` green and `capline wiki audit` prints `wiki audit: clean`. Commit `docs: <name> summary and registry`.
 
 ## Phase 7. Completion
 
-For an issue: `node scripts/backlog.mjs close N --summary docs/features/<name>/SUMMARY.md` (posts the summary, drops the labels, closes), then `node scripts/prune-feature.mjs <name>` keeps only `SUMMARY.md` with a permalink to the full record (ADR-0019) and never touches `docs/wiki`, whose History rows link that `SUMMARY.md`; commit `docs: <name> close #N and prune`; STATE `Feature: none`. After the prune run `node scripts/metrics.mjs feature <name>` and show the card. Show the user: the list of commits, what is closed from the acceptance criteria, what remains in the open debt. Push and pull request only on the user's instruction. The merge into `main` waits for a green CI run of the branch's pull request (`gh pr checks`; `ci.yml` runs on `pull_request` and `main` only, a branch push starts nothing): the local gate has installs CI may lack.
+For an issue: `capline backlog close N --summary docs/features/<name>/SUMMARY.md` (posts the summary, drops the labels, closes), then `capline prune-feature <name>` keeps only `SUMMARY.md` with a permalink to the full record (ADR-0019) and never touches `docs/wiki`, whose History rows link that `SUMMARY.md`; commit `docs: <name> close #N and prune`; STATE `Feature: none`. After the prune run `capline metrics feature <name>` and show the card. Show the user: the list of commits, what is closed from the acceptance criteria, what remains in the open debt. Push and pull request only on the user's instruction. The merge into `main` waits for a green CI run of the branch's pull request (`gh pr checks`; `ci.yml` runs on `pull_request` and `main` only, a branch push starts nothing): the local gate has installs CI may lack.
 
 ## Orchestrator rules
 

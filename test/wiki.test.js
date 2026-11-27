@@ -2,7 +2,7 @@
 // (wikiStatus of scripts/gen-wiki.mjs, run by scripts/check-docs-fresh.mjs) and the lookup CLI
 // scripts/wiki.mjs. Tests on the committed wiki only read the repository; every test that writes
 // (status findings, audit and confirm, check-docs-fresh --fix, next-id, export) works in a folder
-// under the OS temp dir and runs the CLI, `npm run docs:wiki` and check-docs-fresh.mjs with that
+// under the OS temp dir and runs the CLI, `capline gen-wiki` and check-docs-fresh.mjs with that
 // folder or a subfolder as cwd; every export spawn passes --ref and --repo-url or an environment
 // without GITHUB_* (CI sets GITHUB_SHA during npm test). The mirror workflow
 // .github/workflows/wiki.yml is parsed with yaml (PLAN step 4, ADR-0030 amendment A-F).
@@ -39,6 +39,8 @@ import { plugin, sampleProject } from './fixtures/sample-project.mjs';
 
 const root = sampleProject();
 const CLI = path.join(plugin, 'scripts/wiki.mjs');
+/** The command line of the plugin, as a terminal or a CI job calls it. */
+const CAPLINE = path.join(plugin, 'bin', 'capline');
 const HOME = `${WIKI_DIR}/Home.md`;
 const SUBCATEGORY_RULE = `${WIKI_DIR}/rules/The-subcategory-belongs-to-the-products-category.md`;
 // The pages PLAN acceptance criteria 5 and 6 name around SUBCATEGORY_RULE.
@@ -226,7 +228,7 @@ describe('Generated wiki files (ADR-0030 decision 4)', () => {
       });
       // Before the first run every generated file is missing; the findings follow them.
       const missing = wikiStatus(p.dir).filter((r) =>
-        r.endsWith(': missing; run npm run docs:wiki')
+        r.endsWith(': missing; run capline gen-wiki')
       );
       expect(missing.map((r) => r.split(':')[0]).sort()).toEqual(
         GENERATED.filter((f) => !f.includes('Catalog-service-API'))
@@ -287,26 +289,29 @@ describe('Generated wiki files (ADR-0030 decision 4)', () => {
       );
       expect(wikiSourcesHash(p.dir)).toBe(hash);
       expect(writeWiki(p.dir).sort()).toEqual(GENERATED);
-      for (const file of GENERATED) expect(p.read(file), file).toBe(readRepo(file));
+      // The generated text names the commands of this plugin, so it is not compared with the
+      // files the sample project committed with its own copy of the generator: a second run
+      // from the same inputs must give the same bytes, under the same stamp.
+      const first = Object.fromEntries(GENERATED.map((file) => [file, p.read(file)]));
+      expect(writeWiki(p.dir).sort()).toEqual(GENERATED);
+      for (const file of GENERATED) expect(p.read(file), file).toBe(first[file]);
+      for (const file of GENERATED.filter((g) => g !== GRAPH))
+        expect(recordedHash(path.join(p.dir, file)), file).toBe(hash);
 
-      // A second run, through `npm run docs:wiki` of a copy of package.json and scripts/, leaves
-      // every file of docs/wiki byte for byte as committed: the copy stands in for the working
-      // tree, so `git status docs/wiki` stays empty without the test writing the repository.
-      fs.symlinkSync(path.join(root, 'node_modules'), path.join(p.dir, 'node_modules'), 'dir');
-      fs.cpSync(path.join(plugin, 'scripts'), path.join(p.dir, 'scripts'), { recursive: true });
-      fs.copyFileSync(path.join(root, 'package.json'), path.join(p.dir, 'package.json'));
-      const second = spawnSync('npm', ['run', '--silent', 'docs:wiki'], {
+      // A third run, through the command line of the plugin with the temp project as the working
+      // directory, leaves every file of docs/wiki byte for byte: the command writes the project
+      // it runs in, never the plugin folder, and the hand-written pages stay as they were.
+      const tree = wikiTree(p.dir);
+      const bytes = Object.fromEntries(tree.map((file) => [file, p.read(file)]));
+      const third = spawnSync(process.execPath, [CAPLINE, 'gen-wiki'], {
         cwd: p.dir,
         encoding: 'utf8',
-        env: { ...process.env, npm_config_update_notifier: 'false' },
       });
-      expect(second.status, second.stderr).toBe(0);
-      expect(wikiTree(p.dir)).toEqual(wikiTree(root));
-      for (const file of wikiTree(root))
-        expect(
-          fs.readFileSync(path.join(p.dir, file)).equals(fs.readFileSync(path.join(root, file))),
-          file
-        ).toBe(true);
+      expect(third.status, third.stderr).toBe(0);
+      expect(wikiTree(p.dir)).toEqual(tree);
+      for (const file of tree) expect(p.read(file), file).toBe(bytes[file]);
+      // The same hand-written pages as the sample project, and the same set of generated files.
+      expect(tree).toEqual(wikiTree(root));
     } finally {
       p.remove();
     }
@@ -522,7 +527,7 @@ describe('Wiki lookup CLI (ADR-0030 decision 5)', () => {
       expect(unknown.stderr).toMatch(/areas: ACCESS, PRODUCTS, DETAILS, IMPORT \(/);
       const usage = wiki(p.dir, 'next-id');
       expect(usage.status).toBe(1);
-      expect(usage.stderr).toMatch(/^usage: node scripts\/wiki\.mjs/);
+      expect(usage.stderr).toMatch(/^usage: capline wiki/);
     } finally {
       p.remove();
     }
@@ -599,7 +604,7 @@ describe('Wiki lookup CLI (ADR-0030 decision 5)', () => {
       const stale = wiki(p.dir, 'audit');
       expect(stale.status, stale.stderr).toBe(1);
       expect(listed(stale.stdout)).toEqual([
-        `- ${RULE}: code changed since verified (${stamped}); update the page to the code, then node scripts/wiki.mjs confirm ${RULE}`,
+        `- ${RULE}: code changed since verified (${stamped}); update the page to the code, then capline wiki confirm ${RULE}`,
         "- _i18n/messages.properties: ITEMS_NAME_TAKEN is in no rule page's messages",
         expect.stringMatching(/^- Items\.name \(@mandatory\) is in no rule page's elements$/),
       ]);
@@ -998,6 +1003,7 @@ describe('Wiki mirror workflow (ADR-0030 decision 7, amendment F)', () => {
     const raw = text.split('\n').filter((line) => line.includes(ACTION));
     expect(raw.map((line) => line.trim())).toEqual([`uses: ${ACTION} # v5.0.6`]);
     const exportAt = steps.findIndex(
+      // The workflow is a file of the sample project, which still runs its own copy of the script.
       (step) => String(step.run ?? '').trim() === 'node scripts/wiki.mjs export .wiki-out'
     );
     expect(exportAt).toBeGreaterThanOrEqual(0);
