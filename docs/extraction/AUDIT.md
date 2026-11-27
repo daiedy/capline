@@ -115,7 +115,7 @@ They change steps 4 to 7 of the issue.
 2. **Two scripts import the project's CAP runtime.** `gen-registry.mjs` and `wiki.mjs` are the only scripts with a third-party import (`@sap/cds`). From the plugin folder the bare import fails; resolving it from the project root works (`SPIKE.md`). Every other script uses Node.js built-ins only, so the plugin needs no `npm install`.
 3. **TypeScript and other layouts pass every check unseen.** The dispatch in `file-checks.mjs`, `MCP_RULES` and the registry generator match `srv/**/*.js`, `test/**/*.js` and `this.on(` handlers. A project with `.ts` sources, tests in another folder or handlers registered another way gets no check and an empty registry section, with no warning.
 4. **The project root is found from the script's own location or the working directory**: `repoRoot()` in `hook-utils.mjs` and `watch-releases.mjs` go up from their own folder, `check-docs-fresh.mjs` and `gen-registry.mjs` take `process.cwd()`. In the plugin all of them read `CLAUDE_PROJECT_DIR`.
-5. **A report file name would carry a colon** (`report-<agent-type>-<id>.md` with a prefixed agent type).
+5. **A report file name would carry a colon** (`report-<agent-type>-<id>.md` with a prefixed agent type). Correction of 2026-11-27: not so. `reportPath()` in `handover-checks.mjs` already replaces every character outside letters, digits, `_`, `.` and `-`; the finding was written without reading that function.
 
 ## Statements to re-check before they become hard rules
 
