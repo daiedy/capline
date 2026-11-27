@@ -37,6 +37,12 @@ if (modules) {
     if (fs.existsSync(source)) fs.symlinkSync(source, path.join(dir, rel, 'node_modules'), 'dir');
   }
 } else {
-  run('npm', ['ci', '--no-audit', '--no-fund'], dir);
+  // The root and every application with a lock file of its own: the lint tests run the tools
+  // an application installs for itself.
+  const install = ['ci', '--ignore-scripts', '--no-audit', '--no-fund'];
+  run('npm', install, dir);
+  for (const app of fs.readdirSync(path.join(dir, 'app')))
+    if (fs.existsSync(path.join(dir, 'app', app, 'package-lock.json')))
+      run('npm', install, path.join(dir, 'app', app));
 }
 console.log(`sample project at ${dir} (${SAMPLE_COMMIT.slice(0, 7)})`);
