@@ -144,6 +144,41 @@ describe('Stop gate switches', () => {
     }
   });
 
+  it('runs again when a changed file changes again, and passes at once while nothing did', () => {
+    const MARK = 'gate-ran.txt';
+    const { box } = gateSandbox('switch-fingerprint', {
+      [CONFIG]: JSON.stringify({
+        test: { command: `node -e "require('fs').writeFileSync('${MARK}', 'x')"` },
+      }),
+    });
+    const ran = () => {
+      const there = fs.existsSync(path.join(box.root, MARK));
+      fs.rmSync(path.join(box.root, MARK), { force: true });
+      return there;
+    };
+    const stop = () => box.hook('stop-gate.mjs', STOP, NO_NPM_NOTIFIER);
+    const edit = (text) =>
+      box.put({
+        'srv/service.js': text,
+        'docs/STATE.md': stateDoc({ lastCommit: `${box.rev()} state`, phase: '2: backend' }),
+        'docs/CHANGELOG.md': '# Changelog\n\n- a line\n',
+      });
+    try {
+      edit('export default 1;\n');
+      expect(stop().status).toBe(0);
+      expect(ran()).toBe(true);
+      // Nothing changed since the pass: no second run.
+      expect(stop().status).toBe(0);
+      expect(ran()).toBe(false);
+      // The same file changes again: the list of changed files is the same, the code is not.
+      edit('export default 2;\n');
+      expect(stop().status).toBe(0);
+      expect(ran()).toBe(true);
+    } finally {
+      box.remove();
+    }
+  });
+
   it('a part of the gate is switched off alone, and the whole gate with one word', () => {
     const { box, stop } = gateSandbox('switch-stop-parts', {});
     try {

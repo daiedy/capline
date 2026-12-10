@@ -3,8 +3,8 @@
  *   1. docs/registry is fresh (auto-regenerated via scripts/check-docs-fresh.mjs --fix),
  *   2. docs/STATE.md and docs/CHANGELOG.md were updated,
  *   3. `npm test` passes (skipped with a note while test/ does not exist).
- * Gate state (hash of the porcelain status at the last successful gate) lives in
- * .claude/.gate-state.json so an unchanged tree passes instantly.
+ * Gate state (a fingerprint of the changed code at the last successful gate: paths, states and
+ * content) lives in .claude/.gate-state.json so an unchanged tree passes instantly.
  *   4. no protected file was changed outside the sanctioned route (ADR-0016 backstop, whatever wrote it);
  *      generated files (docs/registry/**) are covered by check 1 instead, so the generator's own
  *      output never trips check 4 (ADR-0017).
@@ -73,6 +73,28 @@ function porcelain(root, paths) {
     timeoutMs: 20_000,
   });
   return res.code === 0 ? res.stdout : '';
+}
+
+/**
+ * Fingerprint of the changed code: every changed path under CODE_PATHS with its state and the hash
+ * of its content, so the gate passes at once only while the code is the one it last passed. The
+ * list of paths alone would not do: a second edit of the same files leaves the list as it was.
+ * @param {string} root project root
+ * @returns {string} a hash; '' when no code changed
+ */
+function codeFingerprint(root) {
+  const parts = changedFiles(root, CODE_PATHS)
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((c) => {
+      let content = 'gone';
+      try {
+        content = sha256(fs.readFileSync(path.join(root, c.path)));
+      } catch {
+        // deleted, or a folder git lists as one entry: its state is all there is to say
+      }
+      return `${c.status} ${c.path} ${content}`;
+    });
+  return parts.length ? sha256(parts.join('\n')) : '';
 }
 
 // ESC of an ANSI colour sequence, built so that no control character sits in a regex literal.
@@ -247,8 +269,7 @@ try {
   const advice = driftAdvice(root);
 
   const stateFile = path.join(root, '.claude', '.gate-state.json');
-  const codeStatus = porcelain(root, CODE_PATHS);
-  const hash = sha256(codeStatus);
+  const hash = codeFingerprint(root);
   let saved = null;
   try {
     saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
@@ -256,7 +277,7 @@ try {
     saved = null;
   }
 
-  if (!codeStatus.trim() || saved?.hash === hash) {
+  if (!hash || saved?.hash === hash) {
     pass(root, advice);
   }
 
