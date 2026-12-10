@@ -2,7 +2,7 @@
 /**
  * Prunes a finished feature folder to SUMMARY.md (ADR-0019): the full record (PLAN, CONTEXT,
  * SCREENS, REVIEW, VERIFICATION, screenshots, research) stays in git history and is linked from
- * SUMMARY.md by a permalink to the last commit that touched the folder. Run by the /feature
+ * SUMMARY.md by a permalink to the last commit that touched the folder. Run by the /capline:feature
  * orchestrator in phase 7 after the documentation commit: capline prune-feature <name>
  */
 import fs from 'node:fs';

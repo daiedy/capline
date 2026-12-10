@@ -40,7 +40,7 @@ export function readNow(root = repoRoot()) {
 }
 
 /**
- * The `/feature` phase of a `Phase:` value or a Steps `Phase` cell (D11).
+ * The `/capline:feature` phase of a `Phase:` value or a Steps `Phase` cell (D11).
  * @param {string|null|undefined} value the value
  * @returns {string} its first integer 0-7, else 'none' (`none (#7 done)` is phase 7 by design)
  */

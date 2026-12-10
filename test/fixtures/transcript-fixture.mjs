@@ -396,7 +396,7 @@ const gHistory = {
   ],
 };
 
-// D10, D11, D12 live, with the event log EVENT_LOG: `h-live` starts on `main` with `/spec #7`
+// D10, D11, D12 live, with the event log EVENT_LOG: `h-live` starts on `main` with `/capline:spec #7`
 // at minute 0.5, launches architect h1 before the first phase marker (minute 20), then works on
 // feature/fixture-live under the markers 2 (20), 3 (40, repeated at 45), 2 (60); `i-branch` is a
 // later session on the feature branch with one record pair on `main`.
@@ -1126,7 +1126,7 @@ export const EXPECTED = {
     },
     // D13 from the transcript: h-m-u0, h-m-u1, h-m-u3 (`human`), not the log's 2 `prompt` records.
     prompts: 3,
-    // With `issue: 7` the `/spec #7` window (from minute 0.5) adds h-live's `main` records after
+    // With `issue: 7` the `/capline:spec #7` window (from minute 0.5) adds h-live's `main` records after
     // it: h-live 12 calls ($1.20) + i-branch i-1 ($0.10); hm-0 and i-0 stay outside.
     feature: { sessions: 2, calls: 13, costUSD: 1.3, firstMin: 0.5, lastMin: 211 },
     // Without the issue only the branch joins: hm-3..hm-7, h2..h5 (9 calls, $1.00) + i-1.

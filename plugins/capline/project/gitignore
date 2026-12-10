@@ -1,0 +1,5 @@
+# capline: state of the pipeline, never committed
+.pipeline/
+.claude/.gate-state.json
+.claude/settings.local.json
+.claude/worktrees/

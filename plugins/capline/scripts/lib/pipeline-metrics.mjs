@@ -54,7 +54,7 @@ export const DRIFT_MAX = 0.01;
 export const MAIN = 'main';
 export const ORCHESTRATION = 'orchestration';
 export const OTHER = 'other';
-/** D11 fallback: the `/feature` phase an agent type belongs to; the main thread orchestrates. */
+/** D11 fallback: the `/capline:feature` phase an agent type belongs to; the main thread orchestrates. */
 export const HOME_PHASE = Object.freeze({
   architect: 1,
   'ux-designer': 1,

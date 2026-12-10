@@ -391,15 +391,28 @@ describe('turn-budget hook (ADR-0032)', () => {
       entries.flatMap((e) => e.hooks.map((h) => ({ event, matcher: e.matcher, ...h })))
     );
     // Probe P1 confirmed PostToolBatch: one entry, no matcher, no fallback registration.
-    const turn = commands.filter((c) => c.command.includes('turn-budget.mjs'));
+    const turn = commands.filter((c) => c.command.endsWith(' turn-budget'));
     expect(turn).toHaveLength(1);
     expect(settings.hooks.PostToolBatch).toHaveLength(1);
     expect(turn[0]).toMatchObject({ event: 'PostToolBatch', type: 'command', timeout: 10 });
     expect(turn[0].matcher).toBeUndefined();
-    // Every command runs a script of the plugin folder, named through CLAUDE_PLUGIN_ROOT.
-    expect(turn[0].command).toBe('node "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/turn-budget.mjs"');
-    for (const c of commands)
-      expect(c.command).toMatch(/^node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/[\w-]+\.mjs"$/);
+    // Every command starts a hook script through the launcher of the plugin folder, which finds
+    // Node.js for a session that has none on its PATH.
+    expect(turn[0].command).toBe('"${CLAUDE_PLUGIN_ROOT}/bin/capline-hook" turn-budget');
+    for (const c of commands) {
+      const name = c.command.match(/^"\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/capline-hook" ([\w-]+)$/)?.[1];
+      expect(name, c.command).toBeTruthy();
+      expect(fs.existsSync(path.join(plugin, 'scripts', 'hooks', `${name}.mjs`)), name).toBe(true);
+    }
+    // The launcher itself: it runs the named hook on the project the session names.
+    const launched = spawnSync(path.join(plugin, 'bin', 'capline-hook'), ['turn-budget'], {
+      input: '{}',
+      encoding: 'utf8',
+      cwd: box.root,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: box.root },
+    });
+    expect(launched.status, launched.stderr).toBe(0);
+    expect(launched.stdout).toBe('');
     expect(fs.existsSync(path.join(plugin, 'scripts', 'hooks', 'turn-budget.mjs'))).toBe(true);
   });
 });

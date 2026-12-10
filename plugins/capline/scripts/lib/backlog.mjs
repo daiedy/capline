@@ -1,6 +1,6 @@
 /**
  * Backlog in GitHub Issues (ADR-0019). Pure functions over `gh issue list` JSON plus the fetch
- * with a cache, used by scripts/backlog.mjs (CLI, the /backlog skill) and by the SessionStart hook
+ * with a cache, used by scripts/backlog.mjs (CLI, the /capline:backlog skill) and by the SessionStart hook
  * for the briefing. User-facing texts come from scripts/i18n/pipeline*.properties, selected by
  * PIPELINE_LANG (loaded by i18n.mjs, re-exported here for the existing importers); everything
  * stored (issue bodies, docs) stays English. The briefing also prints the last line of
@@ -28,12 +28,16 @@ export const LABELS = [
   {
     name: 'feature',
     color: '0E8A16',
-    description: 'Planned feature (backlog): /backlog or the issue form',
+    description: 'Planned feature (backlog): /capline:backlog or the issue form',
   },
   { name: 'prio:P1', color: 'B60205', description: 'Priority 1: next in line' },
   { name: 'prio:P2', color: 'FBCA04', description: 'Priority 2: normal' },
   { name: 'prio:P3', color: 'C5DEF5', description: 'Priority 3: later' },
-  { name: 'spec-ready', color: '1D76DB', description: 'PLAN.md approved, ready for /feature' },
+  {
+    name: 'spec-ready',
+    color: '1D76DB',
+    description: 'PLAN.md approved, ready for /capline:feature',
+  },
   { name: 'in-progress', color: '5319E7', description: 'Feature branch in work' },
 ];
 export const CACHE_FILE = '.pipeline/issues.json';
@@ -102,7 +106,7 @@ export function buildQueue(issues, drafts = new Set()) {
 
 /**
  * What to do now: continue the item in work, else review the first drafted spec (a repeated
- * `/spec` would start over the drafts, ADR-0023), else the first unblocked item.
+ * `/capline:spec` would start over the drafts, ADR-0023), else the first unblocked item.
  */
 export function recommend(queue) {
   const inWork = queue.find((i) => i.inProgress);

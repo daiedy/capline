@@ -2,7 +2,7 @@
 
 An agentic delivery pipeline for SAP CAP and Fiori projects, packaged as a Claude Code plugin.
 
-**Status: the plugin loads and its hooks, agents and command work from the plugin folder. It is not ready to install into a project yet: the install command, which writes a project's own files, does not exist.** The steps are listed below.
+**Status: the plugin works from its own folder and sets itself up in a project with `capline init`. It has run on two projects built for the purpose, not yet on a project of somebody else, and its prompts still carry choices of the project it grew in.** The steps are listed below.
 
 ## What the pipeline does
 
@@ -26,10 +26,10 @@ The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), 
 | `plugins/capline/agents/`, `skills/` | 11 role agents and 13 skills |
 | `plugins/capline/hooks/hooks.json` | The hook wiring |
 | `plugins/capline/scripts/` | Hook scripts, their libraries and the tools behind the command |
-| `plugins/capline/bin/capline` | The command line of the pipeline |
+| `plugins/capline/bin/` | `capline`, the command line of the pipeline, and `capline-hook`, which starts a hook with Node.js |
 | `plugins/capline/templates/` | Reference files for new code and for the feature documents |
-| `plugins/capline/rules/` | Path rules. A plugin cannot load them; the install command will copy them into a project |
-| `plugins/capline/project/` | What a project needs beside the plugin: its settings and its MCP servers, as the source project has them |
+| `plugins/capline/rules/` | Path rules. A plugin cannot load them; `capline init` copies them into a project |
+| `plugins/capline/project/` | What `capline init` writes into a project beside the rules: the `CLAUDE.md` block, the document skeletons, the MCP servers, the settings |
 | `test/` | The tests of the scripts and hooks |
 | `tools/` | Tools of this repository, not of the plugin |
 | `docs/decisions/` | The decision records of the pipeline |
@@ -42,6 +42,7 @@ Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A ter
 
 | Command | What it does |
 |---|---|
+| `capline init [--dry-run] [--force]` | Write or update the pipeline files of the project |
 | `capline wiki <find\|related\|for-path\|next-id\|confirm\|audit\|export>` | Look up and audit the business-rules wiki |
 | `capline registry` | Regenerate `docs/registry`, the API documents and the generated wiki files |
 | `capline check-docs [--fix]` | Check that the generated documents are fresh |
@@ -49,6 +50,12 @@ Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A ter
 | `capline metrics <session\|feature\|context\|compare\|record>` | Cost, time and context of a session or a feature |
 | `capline brief`, `check-feature`, `prune-feature` | The documents of a feature |
 | `capline watch-releases` | New releases of the upstream dependencies |
+
+## Setting a project up
+
+In a session with the plugin loaded, the user types `/capline:init`. The skill shows the plan (`capline init --dry-run`), writes on the user's word, and on a project that already has code asks the architect to read it and propose the conventions and patterns the code follows.
+
+`capline init` writes the path rules, a block in `CLAUDE.md`, the MCP servers, the read denials of the settings, the first `.claude/pipeline.json`, the documents the pipeline maintains and the registry. It never overwrites a file the project wrote or changed: `.claude/capline.lock.json` records what the command wrote, and only a file that is still as recorded is updated by a later run. The gates accept the recorded files while nobody changes them, so the session that sets the project up is not blocked by its own set-up.
 
 ## Project configuration
 
@@ -81,7 +88,7 @@ At session start the pipeline also names where the project differs from what its
 ```bash
 npm install
 npm run sample     # fetch the sample project of the tests into .sample/Test_CAP
-npm test           # 175 tests
+npm test           # 181 tests
 npm run lint
 npm run format:check
 ```
@@ -98,17 +105,18 @@ The tests that need a real application run against a pinned checkout of the sour
 | 4. The pipeline files name no application | Done, `docs/decisions/ADR-0033-application-neutral-pipeline.md` |
 | 5. This repository | Done |
 | 6. Adapt the code to life in a plugin | Done, `docs/decisions/ADR-0034-pipeline-as-plugin.md`, with the open points named there |
-| 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and CI workflow | Not started |
+| 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and documents | Done, `docs/decisions/ADR-0035-install-command.md`; the reading of an existing project by the architect is written and not yet run on a real one |
 | 8. Proof on other CAP projects | Not started |
 | 9. Switch the source project to the plugin | Not started |
 | 10. Manuals | Not started |
 
 ## What is missing
 
-- **The install command.** Without it a project has no `CLAUDE.md` of the pipeline, no path rules, no MCP servers and no document skeleton, so the plugin is not useful on a project that never had the pipeline.
+- **A run on somebody else's project.** The set-up was checked on a fresh CAP project and on the source project without its own copy of the pipeline. Step 8 is the first project that was not built for the purpose.
+- **The base catalogue.** A set-up project starts with an empty pattern catalogue: the ways of the stack are not shipped yet, only read from the project's own code.
+- **A CI workflow for a project, and team enabling** (`enabledPlugins`, `extraKnownMarketplaces`): named by the install report, not written by it.
 - **The choices of the source project inside the prompts.** The agents, skills and rules still say `en` and `ru`, `npm test`, GitHub and JavaScript where the code now reads the configuration (`docs/extraction/AUDIT.md`, group D).
-- **The pattern catalogue.** It still carries the examples of the source application and is separated from them first.
-- **Open points of the plugin runtime**, listed in ADR-0034: a `claude --worktree` session, the `SubagentHandback` matcher, Windows.
+- **Open points of the plugin runtime**, listed in ADR-0034 and ADR-0035: a `claude --worktree` session, the `SubagentHandback` matcher, Windows, and the directory of claude.ai, which refuses a plugin with a `bin/` folder.
 
 ## Licence
 

@@ -176,7 +176,7 @@ function lessonsNote(root) {
     if (pending <= LESSONS_MAX) return null;
     return (
       `docs/LESSONS.md holds ${pending} pending entries (limit ${LESSONS_MAX}); ` +
-      'run /retro to move them into rules, hooks, tests or agent prompts.'
+      'run /capline:retro to move them into rules, hooks, tests or agent prompts.'
     );
   } catch {
     return null;

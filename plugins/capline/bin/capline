@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 const COMMANDS = {
+  init: ['init.mjs', 'write or update the pipeline files of the project (--dry-run, --force)'],
   wiki: ['wiki.mjs', 'look up and audit the business-rules wiki'],
   'gen-wiki': ['gen-wiki.mjs', 'regenerate the wiki indexes and the link graph'],
   registry: ['gen-registry.mjs', 'regenerate docs/registry, the API documents and the wiki files'],

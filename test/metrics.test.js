@@ -791,14 +791,14 @@ describe('pipeline metrics (ADR-0022)', () => {
     const h = { ...load('h-live'), events };
     const i = load('i-branch');
 
-    // `/spec #7` opens a window naming the feature; the plain prompt after it is no command marker.
+    // `/capline:spec #7` opens a window naming the feature; the plain prompt after it is no command marker.
     expect(promptWindows(events, 'fixture-live', 7)).toEqual([[ms(5, 0.5), Infinity]]);
     expect(promptWindows(events, 'fixture-live')).toEqual([]);
     const scoped = featureRecords(h, 'fixture-live', { issue: 7 });
     expect(scoped.main.map((r) => r.uuid)).not.toContain('h-m-a0');
     expect(scoped.agents.map((x) => x.id)).toEqual(['h1', 'h2', 'h3', 'h4', 'h5']);
 
-    // Branch and spec window together, per record: h-live from its /spec prompt, i-branch on the
+    // Branch and spec window together, per record: h-live from its /capline:spec prompt, i-branch on the
     // feature branch only; a session without an in-scope record drops out.
     const joined = featureReport([h, i, load('a-main')], 'fixture-live', { issue: 7, pricing });
     expect(joined).toMatchObject({
@@ -814,7 +814,7 @@ describe('pipeline metrics (ADR-0022)', () => {
       lastTs: iso(5, L.feature.lastMin),
     });
 
-    // Without the issue number the /spec #7 window names nothing: the branch alone joins.
+    // Without the issue number the /capline:spec #7 window names nothing: the branch alone joins.
     const branchOnly = featureReport([h, i], 'fixture-live', { pricing });
     expect(branchOnly).toMatchObject({
       sessions: L.branchOnly.sessions,

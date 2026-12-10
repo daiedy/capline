@@ -11,13 +11,19 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { API_DIR, apiDocsStatus, stampOpenApi } from '../plugins/capline/scripts/gen-api-docs.mjs';
+import {
+  API_DIR,
+  apiDocsStatus,
+  openApiAvailable,
+  stampOpenApi,
+} from '../plugins/capline/scripts/gen-api-docs.mjs';
 import { sourcesHash } from '../plugins/capline/scripts/lib/registry-sources.mjs';
 import { plugin, sampleProject, sampleRequire } from './fixtures/sample-project.mjs';
 
@@ -245,6 +251,12 @@ describe('OpenAPI document of CatalogService (ADR-0029 decision 4)', () => {
   // here, so it reads the temp folder and never touches the real docs.
   it('reports a missing or stale OpenAPI document and accepts a fresh one', () => {
     const tmp = mkdtempSync(path.join(os.tmpdir(), 'api-docs-status-'));
+    // A project without the converter keeps no API documents and nothing of it can be stale.
+    expect(openApiAvailable(tmp)).toBe(false);
+    expect(apiDocsStatus(tmp)).toEqual([]);
+    // The rest is about a project that has it, as the sample project does.
+    symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'), 'dir');
+    expect(openApiAvailable(tmp)).toBe(true);
     const write = (file, content) => {
       mkdirSync(path.dirname(path.join(tmp, file)), { recursive: true });
       writeFileSync(path.join(tmp, file), content);

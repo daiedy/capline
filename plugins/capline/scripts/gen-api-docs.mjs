@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectRequire } from './lib/hook-utils.mjs';
 import { sourcesHash } from './lib/registry-sources.mjs';
 
 /** Folder of the generated OpenAPI documents, relative to the project root. */
@@ -37,6 +38,21 @@ export function stampOpenApi(json, hash) {
   const doc = JSON.parse(json);
   doc.info = { ...doc.info, 'x-sources': hash };
   return JSON.stringify(doc, null, 2) + '\n';
+}
+
+/**
+ * Whether the project has the OpenAPI converter of CAP installed (`@cap-js/openapi`). The API
+ * documents are generated only then: the converter is the project's choice, not the plugin's.
+ * @param {string} root project root
+ * @returns {boolean}
+ */
+export function openApiAvailable(root) {
+  try {
+    projectRequire(root).resolve('@cap-js/openapi/package.json');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -95,6 +111,8 @@ export function openapiRecordedHash(file) {
  * @returns {Array<string>} one reason per missing, unstamped or stale document; empty when fresh
  */
 export function apiDocsStatus(root) {
+  // A project without the converter keeps no API documents: nothing can be stale.
+  if (!openApiAvailable(root)) return [];
   const files = documentsIn(join(root, API_DIR));
   if (!files.length) return [`${API_DIR}: no OpenAPI document (*${SUFFIX}) is present`];
   const current = sourcesHash(root);

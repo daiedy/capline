@@ -95,12 +95,12 @@ describe('metrics records of the hooks (ADR-0022)', () => {
 
   it('writes a prompt record with only the command and a safe argument', () => {
     const cases = [
-      ['/spec #7', { command: 'spec', arg: '#7' }],
-      ['/feature pipeline-metrics', { command: 'feature', arg: 'pipeline-metrics' }],
+      ['/capline:spec #7', { command: 'spec', arg: '#7' }],
+      ['/capline:feature pipeline-metrics', { command: 'feature', arg: 'pipeline-metrics' }],
       // `arg` names a feature only for spec and feature (data-flow section 2): backlog drops it.
-      ['/backlog #12 prio P1', { command: 'backlog' }],
-      ['/review', { command: 'review' }],
-      ['/feature Add a rating filter', { command: 'feature' }],
+      ['/capline:backlog #12 prio P1', { command: 'backlog' }],
+      ['/capline:review', { command: 'review' }],
+      ['/capline:feature Add a rating filter', { command: 'feature' }],
       ['please run the tests again', {}],
       ['/Users/someone/file.txt looks wrong', {}],
     ];
@@ -602,8 +602,8 @@ describe('metrics records of the hooks (ADR-0022)', () => {
   it('records no prompt text', () => {
     const prompts = [
       [`please look at ${SENTINEL} first`, {}],
-      [`/spec pipeline-metrics ${SENTINEL}`, { command: 'spec', arg: 'pipeline-metrics' }],
-      [`/spec ${SENTINEL}`, { command: 'spec' }],
+      [`/capline:spec pipeline-metrics ${SENTINEL}`, { command: 'spec', arg: 'pipeline-metrics' }],
+      [`/capline:spec ${SENTINEL}`, { command: 'spec' }],
     ];
     for (const [prompt, fields] of prompts)
       expect(

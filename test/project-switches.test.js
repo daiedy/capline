@@ -272,7 +272,15 @@ describe('languages, tracker and file checks', () => {
   });
 
   it('SessionStart names where the project differs from what the checks cover', () => {
-    const box = createSandbox({ prefix: 'switch-differences', session: SESSION });
+    // A project the pipeline is set up in: it has the record of the install command.
+    const version = JSON.parse(
+      fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')
+    ).version;
+    const box = createSandbox({
+      prefix: 'switch-differences',
+      session: SESSION,
+      files: { '.claude/capline.lock.json': JSON.stringify({ version, files: {} }) },
+    });
     const start = () => {
       const res = box.hook(
         'session-start.mjs',

@@ -120,7 +120,7 @@ describe('queue and recommendation', () => {
         parseIssue(raw(3, 'rating-column: r')),
         parseIssue(raw(5, 'excel-upload: u')),
       ];
-      // Without the folders the first unblocked item gets /spec, as before.
+      // Without the folders the first unblocked item gets /capline:spec, as before.
       expect(recommend(buildQueue(issues))).toMatchObject({ kind: 'spec', issue: { number: 6 } });
       const q = buildQueue(issues, drafts);
       expect(q.map((i) => [i.number, i.specDraft])).toEqual([
@@ -128,7 +128,7 @@ describe('queue and recommendation', () => {
         [3, true],
         [5, false],
       ]);
-      // The draft ranks before the first unblocked item and is never recommended as /spec #3.
+      // The draft ranks before the first unblocked item and is never recommended as /capline:spec #3.
       const rec = recommend(q);
       expect(rec).toMatchObject({ kind: 'review', issue: { number: 3 } });
       // Blocked or not (PATTERNS "Advisory from a Stop hook"): an open blocker keeps the draft
@@ -142,7 +142,7 @@ describe('queue and recommendation', () => {
       const en = loadBundle('en');
       expect(renderRecommendation(en, rec)).toBe(
         'Recommended now: review the drafted plan of #3 in docs/features/rating-column/ (P2): ' +
-          'approve it or resume its /spec session; a new /spec #3 would start over the drafts.'
+          'approve it or resume its /capline:spec session; a new /capline:spec #3 would start over the drafts.'
       );
       const briefing = renderBriefing({
         lang: 'en',
@@ -157,7 +157,7 @@ describe('queue and recommendation', () => {
       expect(briefing).toContain(
         'Queue: P1 #6 colors; P2 #3 rating-column (plan drafted), #5 excel'
       );
-      expect(briefing).not.toContain('Recommended now: /spec');
+      expect(briefing).not.toContain('Recommended now: /capline:spec');
       expect(renderQueueList(en, q)).toContain('#3 rating-column [P2] plan drafted');
       const ru = loadBundle('ru');
       expect(renderQueueList(ru, q)).toContain('#3 rating-column [P2] черновик плана');
@@ -188,7 +188,7 @@ describe('queue and recommendation', () => {
       expect(ready[0].specDraft).toBe(false);
       expect(recommend(ready)).toMatchObject({ kind: 'feature', issue: { number: 3 } });
       expect(renderQueueList(en, ready)).toContain('#3 rating-column [P2] plan ready');
-      // SUMMARY.md alone: the issue is recommended for /spec, not for review.
+      // SUMMARY.md alone: the issue is recommended for /capline:spec, not for review.
       const finished = buildQueue([parseIssue(raw(5, 'excel-upload: u'))], drafts);
       expect(recommend(finished)).toMatchObject({ kind: 'spec', issue: { number: 5 } });
     } finally {
@@ -228,11 +228,11 @@ describe('language and briefing', () => {
     const en = renderBriefing({ ...base, lang: 'en', bundle: loadBundle('en') });
     expect(en).toContain('## Briefing');
     expect(en).toContain('Queue: P2 #3 rating-column, #4 rating-filter (after #3)');
-    expect(en).toContain('Recommended now: /spec #3 (P2, unblocked, no plan yet).');
+    expect(en).toContain('Recommended now: /capline:spec #3 (P2, unblocked, no plan yet).');
     expect(en).toContain('Open debt: 10 item(s)');
     const ru = renderBriefing({ ...base, lang: 'ru', bundle: loadBundle('ru') });
     expect(ru).toContain('## Брифинг');
-    expect(ru).toContain('Рекомендуется сейчас: /spec #3');
+    expect(ru).toContain('Рекомендуется сейчас: /capline:spec #3');
     const cached = renderBriefing({
       ...base,
       lang: 'en',

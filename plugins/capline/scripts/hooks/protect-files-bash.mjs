@@ -3,7 +3,7 @@
  * looks like it writes to a pipeline-protected path, because Bash writes are invisible to
  * protect-files.mjs (which only sees Edit/Write) and to post-edit.mjs. ADR-0016.
  *
- * A subagent is denied: an unattended /feature run must not stall on a prompt, and a subagent
+ * A subagent is denied: an unattended /capline:feature run must not stall on a prompt, and a subagent
  * has no business editing the pipeline's own configuration. The main thread gets "ask", so the
  * user can approve a deliberate maintenance edit in the moment instead of restarting the session.
  * Either way the decision is the user's: PIPELINE_ALLOW_PROTECTED=1 is read from the Claude Code

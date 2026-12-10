@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Feature orchestrator from research to documentation with gates between phases. Use on requests "make a feature", "add an entity/screen/action", "implement ..." (Russian: «сделай фичу», «добавь сущность/экран/действие», «реализуй ...»). Delegates to the subagents architect, ux-designer, cap-backend-dev, fiori-app-dev or ui5-freestyle-dev, test-backend, test-ui, ui-verifier, reviewer, docs-keeper. Only the user starts it: if the user describes a code change without typing the command, propose `/feature <name>` (or `/spec` for a plan only) and wait.
+description: Feature orchestrator from research to documentation with gates between phases. Use on requests "make a feature", "add an entity/screen/action", "implement ..." (Russian: «сделай фичу», «добавь сущность/экран/действие», «реализуй ...»). Delegates to the subagents architect, ux-designer, cap-backend-dev, fiori-app-dev or ui5-freestyle-dev, test-backend, test-ui, ui-verifier, reviewer, docs-keeper. Only the user starts it: if the user describes a code change without typing the command, propose `/capline:feature <name>` (or `/capline:spec` for a plan only) and wait.
 argument-hint: <feature description> | #<issue number>
 disable-model-invocation: true
 ---
@@ -20,7 +20,7 @@ You are the orchestrator. You do not write code yourself, you delegate to subage
 
 ## Phase 1. Research and plan
 
-Delegate to `architect`: write CONTEXT.md (the implementers' brief), PLAN.md and, for experiments and framework facts, `research/*.md`; a PLAN.md left by `/spec` is reviewed, not rewritten. If the feature has a UI, after architect delegate to `ux-designer` for SCREENS.md. Gate: run `capline check-feature <name>` and hand a red result back to `architect`; then show the user the plan, the `## Alternatives` of SCREENS.md for a new screen shape with their mockups, and the open questions; do not proceed without an explicit "approved" (in all modes). On approval, `architect` sets the ADR status by replacing the whole `Status:` sentence with the accepted form from `templates/adr.md`, never by appending to the proposed one.
+Delegate to `architect`: write CONTEXT.md (the implementers' brief), PLAN.md and, for experiments and framework facts, `research/*.md`; a PLAN.md left by `/capline:spec` is reviewed, not rewritten. If the feature has a UI, after architect delegate to `ux-designer` for SCREENS.md. Gate: run `capline check-feature <name>` and hand a red result back to `architect`; then show the user the plan, the `## Alternatives` of SCREENS.md for a new screen shape with their mockups, and the open questions; do not proceed without an explicit "approved" (in all modes). On approval, `architect` sets the ADR status by replacing the whole `Status:` sentence with the accepted form from `templates/adr.md`, never by appending to the proposed one.
 
 ## Phase 2. Backend
 

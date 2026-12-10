@@ -198,7 +198,7 @@ try {
 
   out.push(
     '',
-    'Protocol: MCP-first (routing in the project-protocol skill, section 3), backlog in GitHub Issues (/backlog, ADR-0019), specification in docs/features/<name>/ before code, registry docs/registry/ before new functions. Rules in CLAUDE.md and .claude/rules/.'
+    'Protocol: MCP-first (routing in the project-protocol skill, section 3), backlog in GitHub Issues (/capline:backlog, ADR-0019), specification in docs/features/<name>/ before code, registry docs/registry/ before new functions. Rules in CLAUDE.md and .claude/rules/.'
   );
 
   // The user sees the briefing without its markdown heading, and the environment line only when it warns.

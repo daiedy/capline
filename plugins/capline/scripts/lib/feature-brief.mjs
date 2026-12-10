@@ -1,5 +1,5 @@
 /**
- * The role brief of ADR-0031 decision 2: for an agent type and a `/feature` phase, the slice of a
+ * The role brief of ADR-0031 decision 2: for an agent type and a `/capline:feature` phase, the slice of a
  * feature's PLAN.md, CONTEXT.md and SCREENS.md that agent needs, with a `## Not included` list that
  * names every omitted section, so nothing is cut silently (ADR-0018). `briefFor()` is pure;
  * `readFeatureDocs()`, `writeBrief()`, `readBudget()` and `recordCeilings()` do the I/O. Read by the
@@ -309,7 +309,7 @@ function notIncludedLine(o) {
  *   feature name and the texts of its PLAN.md, CONTEXT.md and SCREENS.md (null or absent: no file)
  * @param {string} agentType the agent type of the launch
  * @param {string|number} phase the phase of the brief's step rows, 0-7
- * @param {string|number} [current] the `/feature` phase of the launch when it differs from `phase`
+ * @param {string|number} [current] the `/capline:feature` phase of the launch when it differs from `phase`
  *   (`briefPhase()`); the header then says `phase 2 (own steps; current phase 5)`
  * @returns {{text: string, bytes: number, chars: number, hash: string, group: string,
  *   steps: string[], sections: number, omitted: {file: string, heading: string, parent?: string,
@@ -424,7 +424,7 @@ export function readFeatureDocs(root, name) {
  * @param {string} name feature folder under docs/features
  * @param {string} agentType the agent type of the launch
  * @param {string|number} phase the phase of the brief's step rows
- * @param {string|number} [current] the `/feature` phase of the launch, as for `briefFor()`
+ * @param {string|number} [current] the `/capline:feature` phase of the launch, as for `briefFor()`
  * @returns {(ReturnType<typeof briefFor> & {path: string})|null} the brief with its repo-relative
  *   path; null when there is no brief (see `briefFor()`) or no PLAN.md
  */

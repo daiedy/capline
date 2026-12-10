@@ -16,7 +16,7 @@ import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { projectRequire } from './lib/hook-utils.mjs';
 import { sourcesHash } from './lib/registry-sources.mjs';
-import { writeOpenApi } from './gen-api-docs.mjs';
+import { openApiAvailable, writeOpenApi } from './gen-api-docs.mjs';
 import { writeWiki } from './gen-wiki.mjs';
 
 const ROOT = process.cwd();
@@ -618,7 +618,8 @@ const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
   writeFileSync(join(OUT, 'JSDOC.md'), md);
 }
 
-writeOpenApi(ROOT, HASH);
+if (openApiAvailable(ROOT)) writeOpenApi(ROOT, HASH);
+else console.log('docs/api skipped: @cap-js/openapi is not installed in the project.');
 // The wiki's API page reads the OpenAPI documents, so the wiki follows the export (ADR-0030 decision 4).
 writeWiki(ROOT);
 rmSync(join(OUT, '.stale'), { force: true });

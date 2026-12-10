@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs one hook script of the plugin with Node.js: capline-hook <name>.
+# A session started from a desktop application may not have node on its PATH, so the usual
+# install locations are added behind the PATH the session has.
+dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+for d in /opt/homebrew/bin /usr/local/bin /opt/homebrew/opt/node/bin /opt/homebrew/opt/node@22/bin "$HOME/.volta/bin"; do
+  case ":$PATH:" in
+    *":$d:"*) ;;
+    *) [ -d "$d" ] && PATH="$PATH:$d" ;;
+  esac
+done
+export PATH
+if ! command -v node >/dev/null 2>&1; then
+  echo "capline: Node.js was not found on the PATH of this session; the hook $1 did not run." >&2
+  exit 1
+fi
+exec node "$dir/scripts/hooks/$1.mjs"

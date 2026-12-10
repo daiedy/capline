@@ -218,7 +218,7 @@ describe('STATE drift and parallel worktrees (ADR-0023)', () => {
       expect(JSON.parse(out.res.stdout).hookSpecificOutput).toEqual({
         hookEventName: 'Stop',
         additionalContext:
-          'docs/LESSONS.md holds 11 pending entries (limit 10); run /retro to move them into rules, hooks, tests or agent prompts.',
+          'docs/LESSONS.md holds 11 pending entries (limit 10); run /capline:retro to move them into rules, hooks, tests or agent prompts.',
       });
       // Advice, not a block: no `gate` record.
       expect(out.records).toEqual([TURN_END]);

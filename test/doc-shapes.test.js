@@ -97,7 +97,7 @@ describe('feature document shapes', () => {
       /a subsection is "### Phase <N>: <label>" \(N 2-6\) .*found "### Backend"/
     );
     expect(errors(unknown)).toMatch(/1 criteria outside/);
-    // N is the /feature phase that implements and checks the criteria: 2 to 6.
+    // N is the /capline:feature phase that implements and checks the criteria: 2 to 6.
     expect(errors(plan.replace('### Phase 3: UI', '### Phase 7: UI'))).toMatch(
       /found "### Phase 7: UI"/
     );

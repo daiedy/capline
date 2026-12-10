@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pluginRoot } from './hook-utils.mjs';
+import { pluginName, pluginRoot } from './hook-utils.mjs';
 
 /** Agent definitions of a project, relative to its root; the plugin's own are in its `agents` folder. */
 export const AGENTS_DIR = path.join('.claude', 'agents');
@@ -46,17 +46,6 @@ function maxTurnsIn(dir) {
     if (n) out[path.basename(name, '.md')] = Number(n[1]);
   }
   return out;
-}
-
-/** The name of the plugin in `pluginDir`, from its manifest; '' when there is none. */
-function pluginName(pluginDir) {
-  try {
-    const manifest = path.join(pluginDir, '.claude-plugin', 'plugin.json');
-    const { name } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-    return typeof name === 'string' ? name : '';
-  } catch {
-    return '';
-  }
 }
 
 /**

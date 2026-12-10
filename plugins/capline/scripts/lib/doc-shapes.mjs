@@ -110,9 +110,9 @@ function lineRanges(nums) {
 
 /** The subsection of `## Acceptance criteria` whose criteria every phase reads. */
 export const CRITERIA_EVERY = '### Every phase';
-/** `### Phase <N>: <label>`, N the `/feature` phase that implements and checks the criteria. */
+/** `### Phase <N>: <label>`, N the `/capline:feature` phase that implements and checks the criteria. */
 const CRITERIA_PHASE = /^### Phase ([2-6]): \S/;
-/** A Steps `Phase` cell: `<N>: <label>`, N the `/feature` phase 0-7 (`phaseOf()` reads the same N). */
+/** A Steps `Phase` cell: `<N>: <label>`, N the `/capline:feature` phase 0-7 (`phaseOf()` reads the same N). */
 const STEP_PHASE = /^([0-7]): \S/;
 /** Readers of a `### <Readers>: <title>` subsection of CONTEXT.md; the agent types per reader live in feature-brief.mjs. */
 export const CONTEXT_READERS = ['All', 'Backend', 'UI'];
@@ -160,7 +160,7 @@ function stepMarkers(steps) {
   }
   const errors = bad.length
     ? [
-        `Steps: ${bad.length} Phase cell(s) do not start with "<N>: " (N the /feature phase, ADR-0031), steps ${bad.join(', ')}`,
+        `Steps: ${bad.length} Phase cell(s) do not start with "<N>: " (N the /capline:feature phase, ADR-0031), steps ${bad.join(', ')}`,
       ]
     : [];
   return { phases, errors };

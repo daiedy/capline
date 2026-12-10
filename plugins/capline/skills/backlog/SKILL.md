@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Backlog: $ARGUMENTS
 
-The issue is the only store of a planned feature: no folder, no file in the repository, no STATE or CHANGELOG line. `docs/features/<name>/` appears at `/spec` or `/feature` time. Reply in `PIPELINE_LANG` (the SessionStart briefing prints it), otherwise in the user's language. Issue bodies are English.
+The issue is the only store of a planned feature: no folder, no file in the repository, no STATE or CHANGELOG line. `docs/features/<name>/` appears at `/capline:spec` or `/capline:feature` time. Reply in `PIPELINE_LANG` (the SessionStart briefing prints it), otherwise in the user's language. Issue bodies are English.
 
 ## No argument: the queue
 
@@ -24,7 +24,7 @@ Run `capline backlog briefing` and show its output as is (it is already in `PIPE
 3. Body in the shape of `.github/ISSUE_TEMPLATE/feature.yml`, written to `.pipeline/new-issue.md`:
    - `## Request`: the wish in the user's words, translated to English if needed, plus `<details><summary>Original</summary>...</details>` with the original wording;
    - `## Blocked by`: `#N, #M` or `none`;
-   - `## Scope hints for architect`: only what the user said or what is visible without research (one look at the registry); the research belongs to `/spec`;
+   - `## Scope hints for architect`: only what the user said or what is visible without research (one look at the registry); the research belongs to `/capline:spec`;
    - `## Questions for the plan gate`: one per line.
 4. Ask once with AskUserQuestion: priority (default P2) and blockers (default none), unless the request already states them.
 5. `capline backlog create --title "<title>" --body-file .pipeline/new-issue.md --prio P2`; then `capline backlog list` and tell the user the URL and the position in the queue.

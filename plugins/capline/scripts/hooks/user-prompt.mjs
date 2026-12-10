@@ -1,5 +1,5 @@
 /**
- * UserPromptSubmit hook: marks `/spec` and `/feature` commands in the metrics event log (D10, the
+ * UserPromptSubmit hook: marks `/capline:spec` and `/capline:feature` commands in the metrics event log (D10, the
  * feature join); counts nothing (D13: prompts, hand-backs and notifications come from the
  * transcript). ADR-0022, docs/metrics/data-flow.md section 2. Record:
  *   { event: 'prompt', command?, arg? }
@@ -9,7 +9,7 @@
  * read or stored: a plain prompt yields `{ event: 'prompt' }`.
  * Never blocks and never prints: plain stdout of this event is added to Claude's context.
  */
-import { readStdinJson, repoRoot } from '../lib/hook-utils.mjs';
+import { pluginName, readStdinJson, repoRoot } from '../lib/hook-utils.mjs';
 import { appendMetric } from '../lib/metrics-log.mjs';
 import { gateOn } from '../lib/project-config.mjs';
 
@@ -28,9 +28,13 @@ function promptMarker(prompt) {
   const text = typeof prompt === 'string' ? prompt.trimStart() : '';
   const m = text.match(COMMAND);
   if (!m) return {};
-  if (!FEATURE_COMMANDS.has(m[1])) return { command: m[1] };
+  // A skill of this plugin is typed with the plugin's name before it; the marker carries the
+  // skill alone, as the metrics read it. Another plugin's command keeps its scope.
+  const own = `${pluginName()}:`;
+  const command = m[1].startsWith(own) ? m[1].slice(own.length) : m[1];
+  if (!FEATURE_COMMANDS.has(command)) return { command };
   const first = text.slice(m[0].length).trimStart().split(/\s/, 1)[0];
-  return ARG.test(first) ? { command: m[1], arg: first } : { command: m[1] };
+  return ARG.test(first) ? { command, arg: first } : { command };
 }
 
 try {

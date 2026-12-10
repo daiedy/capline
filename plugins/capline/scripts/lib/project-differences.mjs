@@ -6,7 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { projectRequire } from './hook-utils.mjs';
+import { pluginRoot, projectRequire } from './hook-utils.mjs';
+import { readLock } from './init-lock.mjs';
 import { CONFIG_FILE, projectConfigErrors, testRun } from './project-config.mjs';
 
 /** How deep and how wide the look into srv/ goes: enough to tell the language, never a scan. */
@@ -34,6 +35,16 @@ function hasTypeScript(dir) {
   return walk(dir, 1);
 }
 
+/** The version of this plugin, from its manifest; '' when it cannot be read. */
+function pluginVersion() {
+  try {
+    const manifest = path.join(pluginRoot(), '.claude-plugin', 'plugin.json');
+    return String(JSON.parse(fs.readFileSync(manifest, 'utf8')).version ?? '');
+  } catch {
+    return '';
+  }
+}
+
 /**
  * The differences of a project, one sentence each; empty for a project the checks cover.
  * @param {string} root project root
@@ -42,6 +53,17 @@ function hasTypeScript(dir) {
 export function projectDifferences(root) {
   const out = [...projectConfigErrors(root)];
   const has = (rel) => fs.existsSync(path.join(root, rel));
+
+  const lock = readLock(root);
+  const current = pluginVersion();
+  if (!lock)
+    out.push(
+      'The pipeline is not set up in this project (no .claude/capline.lock.json): /capline:init writes its rules, CLAUDE.md block and documents.'
+    );
+  else if (current && lock.version !== current)
+    out.push(
+      `The pipeline files of this project were written by capline ${lock.version}, the plugin is ${current}: run capline init to update them.`
+    );
 
   if (has('pom.xml') || has('srv/pom.xml'))
     out.push(

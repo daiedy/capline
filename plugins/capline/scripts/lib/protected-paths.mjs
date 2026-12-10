@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { isUnder, repoRoot } from './hook-utils.mjs';
 import { CONFIG_FILE, protectedChanges } from './project-config.mjs';
+import { LOCK_FILE, lockedUnchanged } from './init-lock.mjs';
 import { recordedHash } from './registry-sources.mjs';
 
 export const PROTECTED = [
@@ -85,6 +86,9 @@ export function protectedHit(r, root = repoRoot()) {
  */
 export function protectedWriteHit(root, r) {
   if (isUnder(r, PROTECTED_EXCEPTIONS) || isUnder(r, WORKTREES)) return null;
+  // What the install command wrote and nobody changed since is sanctioned by its content, like a
+  // generated file; the record itself is the command's own file.
+  if (r === LOCK_FILE || lockedUnchanged(root, r)) return null;
   if (isUnder(r, GENERATED)) {
     return recordedHash(path.resolve(root, r)) ? null : GENERATED_NO_HEADER;
   }

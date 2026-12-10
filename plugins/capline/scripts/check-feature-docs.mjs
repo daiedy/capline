@@ -3,7 +3,7 @@
  * Shape check of a feature's documents (ADR-0018, ADR-0031): PLAN.md holds one criterion per line
  * under its phase markers and steps as table rows with `<N>: ` Phase cells, CONTEXT.md holds only
  * the brief sections with reader subsections, and no role brief is above the ceiling of its group
- * in test/context-budget.json (absent file: no ceiling yet). Run by the /feature orchestrator at
+ * in test/context-budget.json (absent file: no ceiling yet). Run by the /capline:feature orchestrator at
  * the phase 1 gate and by /spec: `capline check-feature <feature-name>`.
  * Exit 1 with the list of findings, exit 0 when everything passes.
  */

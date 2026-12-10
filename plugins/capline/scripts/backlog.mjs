@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Backlog CLI over GitHub Issues (ADR-0019), used by the /backlog, /spec and /feature skills.
+ * Backlog CLI over GitHub Issues (ADR-0019), used by the /capline:backlog, /capline:spec and /capline:feature skills.
  *   list                                   queue by priority with blockers, in PIPELINE_LANG
  *   briefing                               the SessionStart briefing block
  *   create --title T --body-file F [--prio P2]   new feature issue with the labels

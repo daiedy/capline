@@ -60,7 +60,7 @@ N sources checked, K errors.
 
 ### Recommended actions
 - [ ] bump the `<package>` pin in `.mcp.json` to x.y.z after reading the changelog
-- [ ] run `/upgrade-cds` (only for a CAP major)
+- [ ] run `/capline:upgrade-cds` (only for a CAP major)
 - [ ] pin UI5 <version> LTS in ui5.yaml and manifest (on a new LTS)
 ```
 

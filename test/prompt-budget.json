@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-27",
+  "recordedAt": "2026-12-10",
   "bytes": {
     "plugins/capline/agents/architect.md": 5422,
     "plugins/capline/agents/cap-backend-dev.md": 2416,
@@ -17,7 +17,7 @@
     "plugins/capline/rules/deploy.md": 977,
     "plugins/capline/rules/docs-wiki.md": 3370,
     "plugins/capline/rules/i18n.md": 1783,
-    "plugins/capline/rules/pipeline-config.md": 6202,
+    "plugins/capline/rules/pipeline-config.md": 6210,
     "plugins/capline/rules/srv-handlers.md": 2244,
     "plugins/capline/rules/srv-services.md": 2920,
     "plugins/capline/rules/tests-backend.md": 3418,
@@ -25,17 +25,18 @@
     "plugins/capline/rules/ui-annotations.md": 3934,
     "plugins/capline/rules/ui5-webapp.md": 4024,
     "plugins/capline/skills/add-entity/SKILL.md": 1846,
-    "plugins/capline/skills/backlog/SKILL.md": 2610,
+    "plugins/capline/skills/backlog/SKILL.md": 2634,
     "plugins/capline/skills/debug-after-upgrade/SKILL.md": 4927,
-    "plugins/capline/skills/feature/SKILL.md": 8752,
+    "plugins/capline/skills/feature/SKILL.md": 8776,
     "plugins/capline/skills/gen-docs/SKILL.md": 1222,
+    "plugins/capline/skills/init/SKILL.md": 2898,
     "plugins/capline/skills/project-protocol/SKILL.md": 10626,
     "plugins/capline/skills/retro/SKILL.md": 4449,
     "plugins/capline/skills/review/SKILL.md": 760,
     "plugins/capline/skills/run-app/SKILL.md": 1258,
-    "plugins/capline/skills/spec/SKILL.md": 1926,
+    "plugins/capline/skills/spec/SKILL.md": 1942,
     "plugins/capline/skills/test-all/SKILL.md": 1978,
     "plugins/capline/skills/upgrade-cds/SKILL.md": 1462,
-    "plugins/capline/skills/upstream-check/SKILL.md": 4578
+    "plugins/capline/skills/upstream-check/SKILL.md": 4586
   }
 }

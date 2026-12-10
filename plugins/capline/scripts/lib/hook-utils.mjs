@@ -9,7 +9,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const NODE_BIN_DIRS = ['/opt/homebrew/opt/node@22/bin', '/opt/homebrew/bin'];
+/**
+ * The usual install locations of Node.js and its tools, tried behind the PATH a session has: a
+ * session started from a desktop application may come without them. The same list as
+ * bin/capline-hook.
+ */
+const NODE_BIN_DIRS = [
+  '/opt/homebrew/bin',
+  '/usr/local/bin',
+  '/opt/homebrew/opt/node/bin',
+  '/opt/homebrew/opt/node@22/bin',
+];
 
 /**
  * The largest hook string Claude Code hands to the model whole, in characters (probe fact F2,
@@ -34,6 +44,21 @@ export const LOGS_RETENTION_DAYS = 14;
  */
 export function pluginRoot() {
   return path.resolve(import.meta.dirname, '..', '..');
+}
+
+/**
+ * The name of a plugin, from its manifest.
+ * @param {string} [pluginDir] the plugin folder; this plugin by default
+ * @returns {string} the name; '' when the folder has no readable manifest
+ */
+export function pluginName(pluginDir = pluginRoot()) {
+  try {
+    const manifest = path.join(pluginDir, '.claude-plugin', 'plugin.json');
+    const { name } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    return typeof name === 'string' ? name : '';
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -109,10 +134,10 @@ export function readStdinJson() {
   }
 }
 
-/** Environment with the Node binary directories prepended to PATH. */
+/** Environment with the usual Node binary directories behind the PATH the process has. */
 export function envWithNode(extra = {}) {
   const current = process.env.PATH || '';
-  const parts = [...NODE_BIN_DIRS, ...current.split(':')].filter(Boolean);
+  const parts = [...current.split(':'), ...NODE_BIN_DIRS].filter(Boolean);
   return { ...process.env, PATH: [...new Set(parts)].join(':'), ...extra };
 }
 
