@@ -57,8 +57,13 @@ export function lockedUnchanged(root, rel, lock = readLock(root)) {
 
 /** Writes the record: the version and the files in path order. */
 export function writeLock(root, version, files) {
-  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
   const file = path.join(root, LOCK_FILE);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify({ version, files: sorted }, null, 2) + '\n');
+  fs.writeFileSync(file, lockText(version, files));
+}
+
+/** The content of the record for a version and its files: the same input gives the same text. */
+export function lockText(version, files) {
+  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return JSON.stringify({ version, files: sorted }, null, 2) + '\n';
 }

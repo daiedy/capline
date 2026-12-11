@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 // The command line of the pipeline: one name for every script of the plugin. Claude Code puts
 // this folder on the PATH of its Bash tool; a terminal or a CI job calls it by path.
-// The command runs in the working directory, which names the project (see repoRoot()).
+// Every command works on one project, found from the working directory (repoRoot()): the folder
+// Claude Code names, else the nearest folder the pipeline is set up in, else the nearest CAP
+// project, else the top of the git checkout. The script runs there, so a path argument is read
+// from the project root.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { repoRoot } from '../scripts/lib/hook-utils.mjs';
 
 const COMMANDS = {
   init: ['init.mjs', 'write or update the pipeline files of the project (--dry-run, --force)'],
@@ -28,5 +32,8 @@ if (!command || !Object.hasOwn(COMMANDS, command)) {
   process.exit(command === undefined || command === '--help' || command === 'help' ? 0 : 1);
 }
 const script = path.resolve(import.meta.dirname, '..', 'scripts', COMMANDS[command][0]);
-const res = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit' });
+const root = repoRoot();
+if (path.resolve(root) !== path.resolve(process.cwd()))
+  process.stderr.write(`capline: project ${root}\n`);
+const res = spawnSync(process.execPath, [script, ...args], { stdio: 'inherit', cwd: root });
 process.exit(res.status ?? 1);

@@ -112,9 +112,9 @@ function withNpmCache(fn) {
 }
 
 /** The notes of the app linters: findings, a failure, or a skipped check. */
-const appLintNotes = (notes) => notes.filter((n) => /^(ui5lint|eslint) |is not installed/.test(n));
+const appLintNotes = (notes) => notes.filter((n) => /^(ui5lint|eslint) |not installed/.test(n));
 const notInstalled = (tool) =>
-  `app/bare: ${tool} is not installed (no app/bare/node_modules/.bin/${tool}), its check was skipped; run \`npm install\` in app/bare.`;
+  `app/bare: ${tool} is declared in app/bare/package.json and not installed, its check was skipped; run \`npm install\` in app/bare.`;
 
 beforeAll(() => {
   // realpath: macOS tmpdir is a symlink (/var -> /private/var); keep one form of every path.
@@ -186,7 +186,9 @@ describe('app ESLint in the file checks (ADR-0029 decision 7)', () => {
     const r = 'app/stub/webapp/ext/x.js';
     put(r, DOCUMENTED);
     const { result, npx } = withNpmCache(() => runFileChecks(tmp, r, { markRegistryStale: false }));
-    expect(npx).toBe(true);
+    // The tools run from the app's own install, never through npx, which would fetch a missing
+    // one; the notes below are the stubs speaking.
+    expect(npx).toBe(false);
     expect(appLintNotes(result)).toEqual([
       `ui5lint ${r}: failed (exit 2) without a JSON report: stub ui5lint: cannot start`,
       `eslint ${r}: failed (exit 2) without a JSON report: stub eslint: cannot start`,
@@ -228,11 +230,14 @@ describe('UI5 scope of the file checks (ADR-0029 amendment D)', () => {
     ])
       expect(isUnder(r, UI5_SCOPE), r).toBe(false);
 
-    // A fragment of the installed app reaches ui5lint, a regenerated metadata.xml does not.
-    const f = 'app/demo/webapp/ext/fragment/DetailsForm.fragment.xml';
+    // A fragment reaches ui5lint, a regenerated metadata.xml does not. The app with the stub
+    // tools shows it: a stub that ran leaves its note.
+    const f = 'app/stub/webapp/ext/fragment/DetailsForm.fragment.xml';
     put(f, fs.readFileSync(path.join(APP, 'webapp/ext/fragment/DetailsForm.fragment.xml'), 'utf8'));
-    expect(withNpmCache(() => runFileChecks(tmp, f, { markRegistryStale: false })).npx).toBe(true);
-    const m = 'app/demo/webapp/localService/metadata.xml';
+    expect(
+      runFileChecks(tmp, f, { markRegistryStale: false }).filter((n) => /ui5lint/.test(n))
+    ).toEqual([`ui5lint ${f}: failed (exit 2) without a JSON report: stub ui5lint: cannot start`]);
+    const m = 'app/stub/webapp/localService/metadata.xml';
     put(m, fs.readFileSync(path.join(APP, 'webapp/localService/metadata.xml'), 'utf8'));
     const { result, npx } = withNpmCache(() => runFileChecks(tmp, m, { markRegistryStale: false }));
     expect(npx).toBe(false);

@@ -308,6 +308,7 @@ describe('languages, tracker and file checks', () => {
         '.claude/pipeline.json: tracker must be one of github, none',
         expect.stringMatching(/^CAP Java project \(pom\.xml\): /),
         expect.stringMatching(/^TypeScript sources under srv\/: /),
+        'Not installed in the project, so the edit hook does not run them: prettier, eslint.',
         expect.stringMatching(/^No test command: package\.json has no "test" script /),
         expect.stringMatching(/^The CAP runtime \(@sap\/cds\) is not installed in the project: /),
       ]);
@@ -323,6 +324,7 @@ describe('languages, tracker and file checks', () => {
       fs.rmSync(path.join(box.root, 'pom.xml'));
       box.put({ [CONFIG]: '{ "test": { "command": "npx jest" } }' });
       expect(projectDifferences(box.root)).toEqual([
+        'Not installed in the project, so the edit hook does not run them: prettier, eslint.',
         expect.stringMatching(/^The CAP runtime \(@sap\/cds\) is not installed in the project: /),
       ]);
     } finally {

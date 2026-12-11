@@ -19,8 +19,10 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { repoRoot } from './lib/hook-utils.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+// The state belongs to the project the watcher runs for (ADR-0034 decision 1).
+const ROOT = repoRoot();
 const STATE_FILE = path.join(ROOT, 'docs', 'upstream', 'versions.json');
 const FETCH_TIMEOUT_MS = 15_000;
 const CONCURRENCY = 6;

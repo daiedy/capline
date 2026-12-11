@@ -431,7 +431,7 @@ describe('metrics records of the hooks (ADR-0022)', () => {
     }
 
     // The handback gate: `protected` up to HANDBACK_DENY_MAX, then `handback-limit`; `lint` (a
-    // root ESLint run without a report: offline, nothing installed in the sandbox) and `mcp`.
+    // root ESLint that fails without a report: a stub in the sandbox's own install) and `mcp`.
     const handback = (agentId, env) =>
       hook('handback-gate.mjs', handbackInput('PreToolUse', { agentId }), env);
     const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-metrics-npm-'));
@@ -449,6 +449,12 @@ describe('metrics records of the hooks (ADR-0022)', () => {
       ]);
       resetTree();
 
+      // The project's own ESLint, here a stub that cannot start; git does not see the install.
+      fs.appendFileSync(path.join(box.root, '.git', 'info', 'exclude'), 'node_modules/\n');
+      put({
+        'node_modules/.bin/eslint': '#!/bin/sh\necho "stub eslint: cannot start" >&2\nexit 2\n',
+      });
+      fs.chmodSync(path.join(box.root, 'node_modules/.bin/eslint'), 0o755);
       put({ 'scripts/zz-probe.mjs': 'export const a = 1;\n' });
       out = appended(() =>
         handback('hl', {

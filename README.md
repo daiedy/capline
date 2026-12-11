@@ -2,7 +2,7 @@
 
 An agentic delivery pipeline for SAP CAP and Fiori projects, packaged as a Claude Code plugin.
 
-**Status: the plugin works from its own folder and sets itself up in a project with `capline init`. It has run on two projects built for the purpose, not yet on a project of somebody else, and its prompts still carry choices of the project it grew in.** The steps are listed below.
+**Status: the plugin works from its own folder, sets itself up in a project with `capline init`, and has run on three public CAP projects it was not written for (`docs/extraction/PROOF.md`). Its hooks and commands no longer assume the project it grew in; its prompts still carry choices of that project, and the project itself has not switched to the plugin yet.** The steps are listed below.
 
 ## What the pipeline does
 
@@ -33,12 +33,12 @@ The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), 
 | `test/` | The tests of the scripts and hooks |
 | `tools/` | Tools of this repository, not of the plugin |
 | `docs/decisions/` | The decision records of the pipeline |
-| `docs/extraction/` | The record of the extraction: the audit of every rule, the sorting of the knowledge, the trial plugin |
+| `docs/extraction/` | The record of the extraction: the audit of every rule, the sorting of the knowledge, the trial plugin, the proof on other projects |
 | `docs/metrics/` | Definitions of the cost and time metrics |
 
 ## The command
 
-Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A terminal or a CI job calls it by path: `node <checkout>/plugins/capline/bin/capline <command>`, with the project as the working directory.
+Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A terminal or a CI job calls it by path: `node <checkout>/plugins/capline/bin/capline <command>`, from the project or a folder below it. The project is the folder Claude Code names, else the nearest folder the pipeline is set up in, else the nearest CAP project, else the top of the git checkout; a path argument is read from there.
 
 | Command | What it does |
 |---|---|
@@ -54,6 +54,8 @@ Inside Claude Code the plugin puts `capline` on the PATH of the Bash tool. A ter
 ## Setting a project up
 
 In a session with the plugin loaded, the user types `/capline:init`. The skill shows the plan (`capline init --dry-run`), writes on the user's word, and on a project that already has code asks the architect to read it and propose the conventions and patterns the code follows.
+
+The first run ends with a request to restart Claude Code: the session that wrote the files started without them and without the MCP servers. The second run of `/capline:init` goes on with the reading of the project.
 
 `capline init` writes the path rules, a block in `CLAUDE.md`, the MCP servers, the read denials of the settings, the first `.claude/pipeline.json`, the documents the pipeline maintains and the registry. It never overwrites a file the project wrote or changed: `.claude/capline.lock.json` records what the command wrote, and only a file that is still as recorded is updated by a later run. The gates accept the recorded files while nobody changes them, so the session that sets the project up is not blocked by its own set-up.
 
@@ -81,14 +83,20 @@ A project sets its switches in `.claude/pipeline.json`. Every key is optional; a
 | `gates` | `false` switches off a hook by its name (`read-gate`, `protect-files`, `stop-gate`, ...), a part of the Stop gate (`stop-gate.registry`, `.docs`, `.tests`, `.protected`) or a file check (`checks.cds`, `.format`, `.ui5`, `.i18n`, `.cyrillic`, `.sandbox`, `.ui5yaml`, `.mockdata`, `.docs`) | Everything on |
 | `protected` | Path patterns added to and removed from the protected list | No change |
 
-At session start the pipeline also names where the project differs from what its checks cover: a CAP Java project, TypeScript under `srv/`, no test command, a CAP runtime that is not installed.
+At session start the pipeline also names where the project differs from what its checks cover: a CAP Java project, TypeScript under `srv/`, no test command, a CAP runtime that is not installed, a formatter or linter the project does not have, an app that declares no linter, a `cds` command of another major version than the runtime, a root without a model, and the protected files that were already changed when the session began.
+
+## What a project needs, and what it does not
+
+- **Needs:** git, Node.js, and for the registry and the model checks its own `@sap/cds` installed. One CAP project per set-up: in a monorepo, a package.
+- **Used when the project has them:** Prettier and ESLint at the root, `@ui5/linter` and ESLint declared by an app, a `cds` command for the diagram and the API documents, `@cap-js/openapi`, a test command. A tool the project does not have is never fetched for it.
+- **Read:** handlers and tests in JavaScript and TypeScript. Java handlers are not read.
 
 ## Development
 
 ```bash
 npm install
 npm run sample     # fetch the sample project of the tests into .sample/Test_CAP
-npm test           # 181 tests
+npm test           # 199 tests
 npm run lint
 npm run format:check
 ```
@@ -106,13 +114,14 @@ The tests that need a real application run against a pinned checkout of the sour
 | 5. This repository | Done |
 | 6. Adapt the code to life in a plugin | Done, `docs/decisions/ADR-0034-pipeline-as-plugin.md`, with the open points named there |
 | 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and documents | Done, `docs/decisions/ADR-0035-install-command.md`; the reading of an existing project by the architect is written and not yet run on a real one |
-| 8. Proof on other CAP projects | Not started |
+| 8. Proof on other CAP projects | Done, `docs/extraction/PROOF.md` and `docs/decisions/ADR-0036-what-other-projects-showed.md`: three public projects, six checks that fired falsely and eight false statements or silent gaps corrected |
 | 9. Switch the source project to the plugin | Not started |
 | 10. Manuals | Not started |
 
 ## What is missing
 
-- **A run on somebody else's project.** The set-up was checked on a fresh CAP project and on the source project without its own copy of the pipeline. Step 8 is the first project that was not built for the purpose.
+- **A feature run on somebody else's project.** Step 8 ran the set-up, the hooks, the gates and the commands on three public projects, and the set-up skill live on one. A whole `/capline:feature` has run only in the source project.
+- **Java handlers and a UI that is not UI5.** Named at session start, not covered.
 - **The base catalogue.** A set-up project starts with an empty pattern catalogue: the ways of the stack are not shipped yet, only read from the project's own code.
 - **A CI workflow for a project, and team enabling** (`enabledPlugins`, `extraKnownMarketplaces`): named by the install report, not written by it.
 - **The choices of the source project inside the prompts.** The agents, skills and rules still say `en` and `ru`, `npm test`, GitHub and JavaScript where the code now reads the configuration (`docs/extraction/AUDIT.md`, group D).

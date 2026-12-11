@@ -6,8 +6,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pluginRoot, projectRequire } from './hook-utils.mjs';
+import { pluginRoot, projectRequire, toolPath } from './hook-utils.mjs';
+import { appTool } from './file-checks.mjs';
 import { readLock } from './init-lock.mjs';
+import { capPackages, hasCapModel } from './project-detect.mjs';
 import { CONFIG_FILE, projectConfigErrors, testRun } from './project-config.mjs';
 
 /** How deep and how wide the look into srv/ goes: enough to tell the language, never a scan. */
@@ -67,12 +69,49 @@ export function projectDifferences(root) {
 
   if (has('pom.xml') || has('srv/pom.xml'))
     out.push(
-      'CAP Java project (pom.xml): the checks of handlers, the MCP audit of srv/**/*.js and the registry of handlers do not apply.'
+      'CAP Java project (pom.xml): the edit checks, the MCP audit and the registry of handlers read JavaScript and TypeScript under srv/; Java handlers are not checked, audited or listed.'
     );
   if (hasTypeScript(path.join(root, 'srv')))
     out.push(
-      'TypeScript sources under srv/: the edit checks, the MCP audit and the registry of handlers read .js files only.'
+      'TypeScript sources under srv/: the hooks and the registry read them like JavaScript; the rules, the templates and the patterns of the pipeline describe JavaScript handlers.'
     );
+
+  if (!toolPath(root, 'cds', { global: true }))
+    out.push(
+      'No cds command, in the project or on the PATH (@sap/cds-dk): the diagram of the domain model and the API documents are not generated.'
+    );
+  const absent = ['prettier', 'eslint'].filter((tool) => !toolPath(root, tool));
+  if (absent.length && has('package.json'))
+    out.push(
+      `Not installed in the project, so the edit hook does not run ${absent.length > 1 ? 'them' : 'it'}: ${absent.join(', ')}.`
+    );
+
+  // An app that never declared a linter is not linted: said once here, not on every edit.
+  const unlinted = [];
+  let apps = [];
+  try {
+    apps = fs.readdirSync(path.join(root, 'app'), { withFileTypes: true });
+  } catch {
+    // no app folder
+  }
+  for (const e of apps) {
+    const appDir = path.join(root, 'app', e.name);
+    if (!e.isDirectory() || !fs.existsSync(path.join(appDir, 'ui5.yaml'))) continue;
+    const none = ['ui5lint', 'eslint'].filter((t) => appTool(appDir, t).state === 'undeclared');
+    if (none.length) unlinted.push(`app/${e.name} (${none.join(', ')})`);
+  }
+  if (unlinted.length)
+    out.push(
+      `Apps that declare no linter of their own, so their UI5 files are not linted on an edit or a hand-over: ${unlinted.join('; ')}.`
+    );
+
+  if (!hasCapModel(root)) {
+    const packages = capPackages(root);
+    if (packages.length)
+      out.push(
+        `No CAP model at the project root, but CAP projects in ${packages.join(', ')}: the pipeline serves one CAP project. Start Claude Code in that folder and set the pipeline up there.`
+      );
+  }
 
   let pkg = null;
   try {
@@ -92,7 +131,7 @@ export function projectDifferences(root) {
         projectRequire(root).resolve('@sap/cds');
       } catch {
         out.push(
-          'The CAP runtime (@sap/cds) is not installed in the project: the registry and the wiki audit cannot read the model until npm install has run.'
+          'The CAP runtime (@sap/cds) is not installed in the project: an edited .cds file is not compiled, and the registry and the wiki audit cannot read the model until npm install has run.'
         );
       }
     }

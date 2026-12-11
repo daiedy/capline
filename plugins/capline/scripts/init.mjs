@@ -24,8 +24,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pluginRoot, repoRoot } from './lib/hook-utils.mjs';
 import { CONFIG_FILE, WIKI_BUILTIN_AREAS, wikiRuleAreas } from './lib/project-config.mjs';
-import { detectProject, firstConfig } from './lib/project-detect.mjs';
-import { LOCK_FILE, fileHash, readLock, textHash, writeLock } from './lib/init-lock.mjs';
+import { capPackages, detectProject, firstConfig } from './lib/project-detect.mjs';
+import { LOCK_FILE, fileHash, lockText, readLock, textHash, writeLock } from './lib/init-lock.mjs';
 
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
@@ -197,7 +197,14 @@ merged(
     const text = JSON.stringify(config, null, 2) + '\n';
     write(CONFIG_FILE, text);
     own(CONFIG_FILE, text);
-    report.push([CONFIG_FILE, 'create', Object.keys(config).join(', ')]);
+    const said = Object.keys(config).map((k) =>
+      k === 'languages'
+        ? `languages ${config.languages.join(', ')} (the first names the base bundle, taken as en)`
+        : k === 'tracker'
+          ? 'tracker none (no GitHub remote)'
+          : k
+    );
+    report.push([CONFIG_FILE, 'create', said.join('; ')]);
   }
 }
 
@@ -262,8 +269,14 @@ merged(
 }
 
 // ---------- the record of this run ----------
-if (!DRY) writeLock(root, version, locked);
-report.push([LOCK_FILE, lock ? 'update' : 'create', `capline ${version}`]);
+// A run that changes nothing leaves the record as it is, and says so.
+const recordIsCurrent = read(LOCK_FILE) === lockText(version, locked);
+if (!DRY && !recordIsCurrent) writeLock(root, version, locked);
+report.push([
+  LOCK_FILE,
+  recordIsCurrent ? 'current' : lock ? 'update' : 'create',
+  recordIsCurrent ? '' : `capline ${version}`,
+]);
 
 // ---------- the registry ----------
 let registry;
@@ -295,6 +308,11 @@ for (const [p, action, note] of report)
   out.push(`  ${action.padEnd(8)} ${note ? `${p.padEnd(width)}  ${note}` : p}`);
 out.push(`  registry  ${registry}`);
 const next = [];
+const packages = facts.hasModel ? [] : capPackages(root);
+if (packages.length)
+  next.push(
+    `No CAP model at this root, but CAP projects in ${packages.join(', ')}: the pipeline serves one CAP project, so run capline init in that folder instead.`
+  );
 if (report.some(([, a]) => a === 'keep'))
   next.push('Files marked "keep" are the project\'s own and were not touched.');
 next.push(

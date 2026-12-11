@@ -1,7 +1,7 @@
 {
   "recordedAt": "2026-12-10",
   "bytes": {
-    "plugins/capline/agents/architect.md": 5422,
+    "plugins/capline/agents/architect.md": 5521,
     "plugins/capline/agents/cap-backend-dev.md": 2416,
     "plugins/capline/agents/docs-keeper.md": 3651,
     "plugins/capline/agents/fiori-app-dev.md": 2892,
@@ -29,7 +29,7 @@
     "plugins/capline/skills/debug-after-upgrade/SKILL.md": 4927,
     "plugins/capline/skills/feature/SKILL.md": 8776,
     "plugins/capline/skills/gen-docs/SKILL.md": 1222,
-    "plugins/capline/skills/init/SKILL.md": 2898,
+    "plugins/capline/skills/init/SKILL.md": 3235,
     "plugins/capline/skills/project-protocol/SKILL.md": 10626,
     "plugins/capline/skills/retro/SKILL.md": 4449,
     "plugins/capline/skills/review/SKILL.md": 760,

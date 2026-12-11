@@ -19,7 +19,11 @@ Run `capline init` and show the report. The command is the only writer of the fi
 
 ## 3. A project that already has code
 
-Only when the registry was generated and `docs/architecture/PATTERNS.md` has no rows yet. Delegate to `architect`, which writes under `docs/architecture/` only and names one file of the project as evidence for every statement:
+Only when the registry was generated and `docs/architecture/PATTERNS.md` has no rows yet.
+
+The session that wrote the files for the first time stops here: it started without the pipeline's `CLAUDE.md`, rules and MCP servers (no `mcp__cds-mcp__*` tool is available). Tell the user to restart Claude Code, approve the MCP servers and run `/capline:init` again; it continues from this step.
+
+Delegate to `architect`. This is the one task in which it writes under `docs/architecture/`, and only there; it names one file of the project as evidence for every statement:
 
 - `ARCHITECTURE.md` and `STACK.md` from the code, the registry and `package.json`.
 - `CONVENTIONS.md`: the naming, the layout and the style the code shows.

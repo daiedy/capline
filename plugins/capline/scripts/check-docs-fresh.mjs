@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { sourcesHash, recordedHash } from './lib/registry-sources.mjs';
 import { apiDocsStatus } from './gen-api-docs.mjs';
 import { wikiStatus } from './gen-wiki.mjs';
+import { hasCapModel } from './lib/project-detect.mjs';
 
 const ROOT = process.cwd();
 const REGISTRY = join(ROOT, 'docs/registry');
@@ -22,6 +23,13 @@ const FILES = [
   'JSDOC.md',
 ];
 const fix = process.argv.includes('--fix');
+
+// A project without a model has no registry to compare: a new project before its first entity, or
+// the root of a repository whose CAP projects are its folders.
+if (!existsSync(REGISTRY) && !hasCapModel(ROOT)) {
+  console.log('No CAP model under db/ or srv/: there is no registry to check.');
+  process.exit(0);
+}
 
 function status() {
   const current = sourcesHash(ROOT);

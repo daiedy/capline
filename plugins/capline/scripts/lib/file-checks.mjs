@@ -9,7 +9,7 @@
  */
 import path from 'node:path';
 import fs from 'node:fs';
-import { isUnder, run, relay, countLines, findUp, exists } from './hook-utils.mjs';
+import { isUnder, run, relay, countLines, findUp, exists, toolPath } from './hook-utils.mjs';
 import {
   stateShapeErrors,
   statePrintedBytes,
@@ -34,12 +34,17 @@ const STALE_EXCLUDE = [
 // ui5lint lints. Of XML that is views and fragments only (`**/{*.view.xml,*.fragment.xml}` in
 // @ui5/linter); a call naming any other XML, such as localService/metadata.xml, fails as a whole.
 export const UI5_SCOPE = [
-  'app/**/webapp/**/*.{js,html}',
+  'app/**/webapp/**/*.{js,ts,html}',
   'app/**/webapp/**/*.{view,fragment}.xml',
   'app/**/webapp/manifest.json',
 ];
 // ADR-0029 decision 7: the app ESLint (JSDoc gate of webapp/ext) runs on the app's own JavaScript.
-export const APP_ESLINT_SCOPE = ['webapp/**/*.js'];
+export const APP_ESLINT_SCOPE = ['webapp/**/*.{js,ts}'];
+/**
+ * The project's own code outside the apps, formatted and linted with the tools of the project
+ * root: handlers and tests in JavaScript or TypeScript, and the project's scripts.
+ */
+export const ROOT_CODE_SCOPE = ['srv/**/*.{js,ts}', 'test/**/*.{js,ts}', 'scripts/**/*.{js,mjs}'];
 export const APP_ESLINT_EXCLUDE = ['webapp/test/**', 'webapp/localService/**'];
 
 function markStale(root, r) {
@@ -48,9 +53,34 @@ function markStale(root, r) {
   fs.appendFileSync(path.join(dir, '.stale'), `${new Date().toISOString()} ${r}\n`);
 }
 
+/**
+ * Compiles one model file with the CAP runtime of the project. Not with the `cds` command: that
+ * is whatever @sap/cds-dk the machine has, and one of another major version than the project's
+ * runtime fails on its own output although the model is sound (cds-dk 10 beside @sap/cds 9).
+ * Exit 3: the project has no runtime installed.
+ */
+const COMPILE_ONE = `
+let cds;
+try {
+  cds = require('@sap/cds');
+} catch {
+  process.exit(3);
+}
+cds.root = process.cwd();
+cds.load(process.argv[1]).then(
+  () => {},
+  (e) => {
+    process.stderr.write(String((e && e.message) || e) + '\\n');
+    process.exit(1);
+  }
+);
+`;
+
 function checkCds(root, r) {
-  const res = run('npx', ['cds', 'compile', r, '--to', 'json'], { cwd: root, timeoutMs: TIMEOUT });
+  const res = run(process.execPath, ['-e', COMPILE_ONE, r], { cwd: root, timeoutMs: TIMEOUT });
   if (res.timedOut) return `cds compile ${r}: 60 s limit exceeded.`;
+  // Without a runtime the model cannot be compiled here; session start says so once.
+  if (res.code === 3) return null;
   if (res.code !== 0)
     return relay(
       root,
@@ -61,18 +91,57 @@ function checkCds(root, r) {
   return null;
 }
 
+/** The npm package that brings a lint tool of an app. */
+const TOOL_PACKAGE = { ui5lint: '@ui5/linter', eslint: 'eslint' };
+
+/** The parsed package.json of a folder; `{}` without one. */
+function packageOf(dir) {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) || {};
+  } catch {
+    return {};
+  }
+}
+
+/** Whether the package.json of `dir` lists the folder `child` among its npm workspaces. */
+function isWorkspaceOf(dir, child) {
+  const set = packageOf(dir).workspaces;
+  const patterns = Array.isArray(set) ? set : Array.isArray(set?.packages) ? set.packages : [];
+  const rel = path.relative(dir, child).split(path.sep).join('/');
+  return patterns.some((p) => typeof p === 'string' && isUnder(rel, [p.replace(/\/+$/, '')]));
+}
+
 /**
- * Whether the app has `tool` in its own node_modules/.bin. An install in an ancestor directory
- * does not count, and npx would fetch a missing tool from the registry (ADR-0029 amendment F).
+ * How an app stands to a lint tool (`ui5lint`, `eslint`), which decides what an edit says:
+ * - `undeclared`: the app's package.json does not name the tool's package. The app never chose
+ *   the tool: nothing runs and nothing is said on an edit (session start names it once).
+ * - `missing`: declared and not installed. The edit says so, because `npm install` fixes it.
+ * - `ready`: declared and installed, with `bin` the executable: the app's own install, or the
+ *   root of an npm workspace the app belongs to, where npm keeps the tools of its packages. Any
+ *   other install above the app does not count: it is another package's tool with another
+ *   configuration, and npx would fetch a missing one from the registry (ADR-0029 amendment F).
+ * @param {string} appDir absolute path of the app folder
+ * @param {string} tool `ui5lint` or `eslint`
+ * @returns {{state: 'undeclared'|'missing'|'ready', bin: string|null}} the state
  */
-export function appHasTool(appDir, tool) {
-  return exists(path.join(appDir, 'node_modules', '.bin', tool));
+export function appTool(appDir, tool) {
+  const pkg = packageOf(appDir);
+  const declared = { ...pkg.dependencies, ...pkg.devDependencies }[TOOL_PACKAGE[tool]];
+  if (declared === undefined) return { state: 'undeclared', bin: null };
+  const own = path.join(appDir, 'node_modules', '.bin', tool);
+  if (exists(own)) return { state: 'ready', bin: own };
+  for (let d = path.dirname(appDir); path.dirname(d) !== d; d = path.dirname(d)) {
+    const bin = path.join(d, 'node_modules', '.bin', tool);
+    if (isWorkspaceOf(d, appDir) && exists(bin)) return { state: 'ready', bin };
+    if (exists(path.join(d, '.git'))) break;
+  }
+  return { state: 'missing', bin: null };
 }
 
 /** The note of a skipped check: the app has not installed `tool`. */
 export function notInstalledNote(root, appDir, tool) {
   const app = path.relative(root, appDir).split(path.sep).join('/') || '.';
-  return `${app}: ${tool} is not installed (no ${app}/node_modules/.bin/${tool}), its check was skipped; run \`npm install\` in ${app}.`;
+  return `${app}: ${tool} is declared in ${app}/package.json and not installed, its check was skipped; run \`npm install\` in ${app}.`;
 }
 
 /**
@@ -105,9 +174,13 @@ export function readLintReport(res, cwd) {
   };
 }
 
-/** `npx <tool> --format json <targets>` in `cwd`, read by `readLintReport`. */
-export function runLinter(tool, cwd, targets, timeoutMs = TIMEOUT) {
-  const res = run('npx', [tool, '--format', 'json', ...targets], { cwd, timeoutMs });
+/**
+ * `<tool> --format json <targets>` in `cwd`, read by `readLintReport`. The tool is the one the
+ * project installed (`toolPath()`); a project without it has no findings of it.
+ */
+export function runLinter(tool, cwd, targets, timeoutMs = TIMEOUT, bin = toolPath(cwd, tool)) {
+  if (!bin) return { messages: [] };
+  const res = run(bin, ['--format', 'json', ...targets], { cwd, timeoutMs });
   return readLintReport(res, cwd);
 }
 
@@ -148,7 +221,11 @@ function lintNote(root, tool, r, result) {
 
 function checkJs(root, r) {
   const notes = [];
-  const fmt = run('npx', ['prettier', '--write', r], { cwd: root, timeoutMs: TIMEOUT });
+  // Formatting is the project's choice: only with its own Prettier, never one fetched for it.
+  const prettier = toolPath(root, 'prettier');
+  const fmt = prettier
+    ? run(prettier, ['--write', r], { cwd: root, timeoutMs: TIMEOUT })
+    : { code: 0 };
   if (fmt.code !== 0)
     notes.push(
       relay(
@@ -169,10 +246,12 @@ function checkUi5(root, r) {
   const appDir = findUp(path.dirname(abs), 'ui5.yaml', root);
   if (!appDir) return [];
   const relToApp = path.relative(appDir, abs).split(path.sep).join('/');
-  const lint = (tool) =>
-    appHasTool(appDir, tool)
-      ? lintNote(root, tool, r, runLinter(tool, appDir, [relToApp]))
-      : notInstalledNote(root, appDir, tool);
+  const lint = (tool) => {
+    const { state, bin } = appTool(appDir, tool);
+    if (state === 'undeclared') return null;
+    if (state === 'missing') return notInstalledNote(root, appDir, tool);
+    return lintNote(root, tool, r, runLinter(tool, appDir, [relToApp], TIMEOUT, bin));
+  };
   const notes = [lint('ui5lint')];
   if (isUnder(relToApp, APP_ESLINT_SCOPE) && !isUnder(relToApp, APP_ESLINT_EXCLUDE))
     notes.push(lint('eslint'));
@@ -290,6 +369,11 @@ function checkUi5Yaml(root, r) {
   }
   const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
   const ui5deps = (pkg.ui5 && pkg.ui5.dependencies) || [];
+  // UI5 CLI 2 and older load an extension only when package.json > ui5.dependencies names its
+  // package. Since 3 the CLI reads the dependencies themselves and ignores the list (UI5 CLI,
+  // "Migrate to v3"), so the list is asked for only where the app declares an older CLI.
+  const cliMajor = Number(String(deps['@ui5/cli'] ?? '').match(/\d+/)?.[0]);
+  const needsList = cliMajor > 0 && cliMajor < 3;
   const notes = [];
   for (const m of yaml.matchAll(/^\s*-\s*name:\s*([\w-]+)/gm)) {
     const name = m[1];
@@ -297,9 +381,9 @@ function checkUi5Yaml(root, r) {
     if (!provider) continue;
     if (!deps[provider])
       notes.push(`${r}: middleware "${name}" needs "${provider}" in devDependencies.`);
-    else if (!ui5deps.includes(provider))
+    else if (needsList && !ui5deps.includes(provider))
       notes.push(
-        `${r}: "${provider}" must also be listed in package.json > ui5.dependencies, otherwise the UI5 tooling does not load "${name}".`
+        `${r}: "${provider}" must also be listed in package.json > ui5.dependencies, otherwise UI5 CLI ${cliMajor} does not load "${name}".`
       );
   }
   return notes.length ? notes.join('\n') : null;
@@ -349,8 +433,11 @@ function checkI18n(root, r) {
   const where = path.relative(root, dir);
   const main = readKeys(path.join(dir, `${family}.properties`));
   const named = bundleLanguages(root);
+  // The first named language is the one of the base bundle. A bundle of that language beside the
+  // base one (`i18n_en` beside an English `i18n`) is compared where it exists and never required.
+  const own = named && exists(path.join(dir, `${family}_${named[0]}.properties`)) ? [named[0]] : [];
   const languages = named
-    ? named.slice(1)
+    ? [...new Set([...named.slice(1).filter((l) => l !== named[0]), ...own])]
     : fs
         .readdirSync(dir)
         .map((n) => n.match(new RegExp(`^${family}_(${LANG})\\.properties$`))?.[1])
@@ -421,7 +508,7 @@ export function runFileChecks(root, r, { markRegistryStale = true } = {}) {
   if (r.endsWith('.cds')) {
     const n = on('cds') && checkCds(root, r);
     if (n) notes.push(n);
-  } else if (isUnder(r, ['srv/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.js'])) {
+  } else if (isUnder(r, ROOT_CODE_SCOPE)) {
     if (on('format')) notes.push(...checkJs(root, r));
   } else if (isUnder(r, UI5_SCOPE)) {
     if (on('ui5')) notes.push(...checkUi5(root, r));

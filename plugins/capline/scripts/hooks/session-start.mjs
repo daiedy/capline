@@ -21,6 +21,8 @@ import {
   currentBranch,
   LOGS_DIR,
   LOGS_RETENTION_DAYS,
+  projectRequire,
+  toolPath,
 } from '../lib/hook-utils.mjs';
 import { pruneAudit, pruneByName } from '../lib/mcp-audit.mjs';
 import { pruneLedger } from '../lib/read-ledger.mjs';
@@ -35,6 +37,7 @@ import { collectBriefing, renderBriefing } from '../lib/backlog.mjs';
 import { driftKey, writeDriftKey } from '../lib/state-now.mjs';
 import { projectName } from '../lib/project-config.mjs';
 import { projectDifferences } from '../lib/project-differences.mjs';
+import { recordBaseline } from '../lib/session-baseline.mjs';
 import { gateOn } from '../lib/project-config.mjs';
 
 // A project cannot disable one hook of a plugin in Claude Code: its own switch does (gates in
@@ -162,33 +165,59 @@ try {
   }
 
   // Toolchain check against docs/architecture/STACK.md expectations.
-  let expectedNode = 22;
-  let expectedCds = 10;
+  // Expected versions are the project's statement, never the pipeline's: none without STACK.md rows.
+  let expectedNode = null;
+  let expectedCds = null;
   const stack = path.join(root, 'docs', 'architecture', 'STACK.md');
   if (exists(stack)) {
     const text = fs.readFileSync(stack, 'utf8');
     const n = text.match(/Node\.js\s*\|\s*(\d+)/);
-    const c = text.match(/cds-dk`?\s*globally\s*\|\s*(\d+)/);
+    const c = text.match(/cds-dk`?(?:\s+globally)?\s*\|\s*[\^~>=\s]*(\d+)/);
     if (n) expectedNode = Number(n[1]);
     if (c) expectedCds = Number(c[1]);
   }
   const nodeMajor = Number(process.versions.node.split('.')[0]);
-  const cds = run('cds', ['--version'], { timeoutMs: 8_000 });
+  const cdsBin = toolPath(root, 'cds', { global: true });
+  const cds = cdsBin ? run(cdsBin, ['--version'], { cwd: root, timeoutMs: 8_000 }) : { stdout: '' };
   const cdsMatch = stripAnsi(cds.stdout).match(/@sap\/cds-dk[^\d]*(\d+)\.(\d+)\.(\d+)/);
   const cdsVersion = cdsMatch ? `${cdsMatch[1]}.${cdsMatch[2]}.${cdsMatch[3]}` : null;
   const warn = [];
-  if (nodeMajor !== expectedNode)
+  if (expectedNode && nodeMajor !== expectedNode)
     warn.push(`Node ${process.versions.node}, expected ${expectedNode}.x`);
-  if (!cdsVersion) warn.push('global `cds` not found: npm i -g @sap/cds-dk@10');
-  else if (Number(cdsMatch[1]) !== expectedCds)
+  if (!cdsVersion) warn.push('no `cds` command found: npm i -g @sap/cds-dk');
+  else {
+    // The cds command of the machine beside a runtime of another major version in the project.
+    let runtime = null;
+    try {
+      runtime = projectRequire(root)('@sap/cds/package.json').version;
+    } catch {
+      // not installed: named under the differences
+    }
+    if (runtime && runtime.split('.')[0] !== cdsMatch[1])
+      warn.push(
+        `@sap/cds-dk ${cdsVersion} beside @sap/cds ${runtime} in the project: cds commands of another major version may fail (the diagram, the API documents)`
+      );
+  }
+  if (cdsVersion && expectedCds && Number(cdsMatch[1]) !== expectedCds)
     warn.push(`@sap/cds-dk ${cdsVersion}, expected ${expectedCds}.x`);
   const environment =
     `Node ${process.versions.node}, @sap/cds-dk ${cdsVersion || 'not found'}.` +
-    (warn.length ? ` WARNING: ${warn.join('; ')}.` : ' Matches STACK.md.');
+    (warn.length
+      ? ` WARNING: ${warn.join('; ')}.`
+      : expectedNode || expectedCds
+        ? ' Matches STACK.md.'
+        : ' docs/architecture/STACK.md names no expected versions.');
   out.push('', '## Environment', environment);
 
   // What the checks do not cover in this project, said before the first edit.
   const differences = projectDifferences(root);
+  // Protected files somebody changed before this session: named once, then left alone by the
+  // gates until they change again.
+  const before = recordBaseline(root, input.session_id);
+  if (before.length)
+    differences.push(
+      `Changed before this session, so the gates leave ${before.length > 1 ? 'them' : 'it'} alone until changed again: ${before.join(', ')}.`
+    );
   if (differences.length)
     out.push(
       '',

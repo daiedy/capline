@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { projectRequire } from './lib/hook-utils.mjs';
+import { projectRequire, toolPath } from './lib/hook-utils.mjs';
 import { sourcesHash } from './lib/registry-sources.mjs';
 import { openApiAvailable, writeOpenApi } from './gen-api-docs.mjs';
 import { writeWiki } from './gen-wiki.mjs';
@@ -199,8 +199,11 @@ const servicePath = (s) => {
   );
 };
 /** The service a data source URI points at, by its path; '' for a service of another system. */
-const serviceAt = (uri) =>
-  services.find((s) => servicePath(s) === String(uri ?? '').replace(/\/+$/, ''))?.name ?? '';
+// A relative URI (`processor/`) is the same service behind the application's own address.
+const serviceAt = (uri) => {
+  const at = '/' + String(uri ?? '').replace(/^\/+|\/+$/g, '');
+  return services.find((s) => servicePath(s) === at)?.name ?? '';
+};
 const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
 
 // ---------- DOMAIN-MODEL.md ----------
@@ -209,11 +212,15 @@ const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
     'Domain model',
     'Effective model after compilation: entities, elements, types and aspects of the project. The source of truth is `db/*.cds` and `srv/annotations/*.cds`; this is only their reflection. For a targeted lookup use `mcp__cds-mcp__search_model`.'
   );
-  const mermaid = spawnSync('npx', ['cds', 'compile', 'db', '--to', 'mermaid'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    timeout: 60000,
-  });
+  // The diagram needs the cds command line; a project without it gets the tables alone.
+  const cdsBin = toolPath(ROOT, 'cds', { global: true });
+  const mermaid = cdsBin
+    ? spawnSync(cdsBin, ['compile', 'db', '--to', 'mermaid'], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        timeout: 60000,
+      })
+    : { status: 1, stdout: '' };
   if (mermaid.status === 0 && mermaid.stdout.trim()) {
     const body = mermaid.stdout.trim();
     md +=
@@ -375,9 +382,11 @@ const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
 {
   let md = header(
     'Handlers',
-    'Programmatic logic in `srv/**/*.js`: which events and entities are already handled. Before a new handler check whether a handler for the same event already exists.'
+    'Programmatic logic in `srv/**/*.{js,ts}`: which events and entities are already handled. Before a new handler check whether a handler for the same event already exists.'
   );
-  const files = walk(join(ROOT, 'srv')).filter((f) => f.endsWith('.js') && !f.includes('/lib/'));
+  const files = walk(join(ROOT, 'srv')).filter(
+    (f) => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts') && !f.includes('/lib/')
+  );
   const rows = [];
   const re =
     /\b(?:this|srv|service)\s*\.\s*(before|on|after)\s*\(\s*(['"`][^'"`]+['"`]|\[[^\]]*\]|[\w.]+)\s*(?:,\s*(['"`][^'"`]+['"`]|[\w.]+))?/g;
@@ -397,7 +406,12 @@ const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
     while ((mm = cdsOn.exec(src))) rows.push([rel(f), 'cds.on', mm[1], '(server)']);
   }
   md += table(['File:line', 'Phase', 'Event', 'Entity'], rows) + '\n';
-  md += `Handler files: ${files.length ? files.map((f) => '`' + rel(f) + '`').join(', ') : 'none, all logic is declarative'}.\n`;
+  // A statement about the files read here, never about a runtime this generator does not read.
+  const java = existsSync(join(ROOT, 'pom.xml')) || existsSync(join(ROOT, 'srv/pom.xml'));
+  const none = java
+    ? 'none in JavaScript or TypeScript; the Java handlers of this project are not listed here'
+    : 'none, all logic is declarative';
+  md += `Handler files: ${files.length ? files.map((f) => '`' + rel(f) + '`').join(', ') : none}.\n`;
   writeFileSync(join(OUT, 'HANDLERS.md'), md);
 }
 
@@ -491,7 +505,12 @@ const inService = (n) => svcPrefixes.find((p) => n.startsWith(p));
           v.uri,
           v.settings?.odataVersion ?? '',
           serviceAt(v.uri),
-          v.settings?.localUri ? `app/${app}/webapp/${v.settings.localUri}` : '',
+          // The manifest may name a file the project never generated.
+          !v.settings?.localUri
+            ? ''
+            : existsSync(join(appDir, app, 'webapp', v.settings.localUri))
+              ? `app/${app}/webapp/${v.settings.localUri}`
+              : `app/${app}/webapp/${v.settings.localUri} (named in the manifest, not in the project)`,
         ])
       ) +
       '\n';

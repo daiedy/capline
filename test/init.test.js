@@ -4,65 +4,19 @@
 // what it wrote is no protected write for the gates while nobody changed it.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { plugin, sampleProject } from './fixtures/sample-project.mjs';
+import { plugin } from './fixtures/sample-project.mjs';
+import { CAPLINE, smallProject } from './fixtures/small-project.mjs';
 import { LOCK_FILE, readLock } from '../plugins/capline/scripts/lib/init-lock.mjs';
 import { detectProject, firstConfig } from '../plugins/capline/scripts/lib/project-detect.mjs';
 import { projectDifferences } from '../plugins/capline/scripts/lib/project-differences.mjs';
 import { protectedWriteHit } from '../plugins/capline/scripts/lib/protected-paths.mjs';
 import { stateShapeErrors } from '../plugins/capline/scripts/lib/doc-shapes.mjs';
 
-const CAPLINE = path.join(plugin, 'bin', 'capline');
 const RULES = fs.readdirSync(path.join(plugin, 'rules')).filter((n) => n.endsWith('.md'));
 
-/** A small CAP project in a temp git repository, with the CAP runtime of the sample project. */
-function project(files = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'capline-init-')));
-  const put = (entries) => {
-    for (const [rel, text] of Object.entries(entries)) {
-      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
-      fs.writeFileSync(path.join(dir, rel), text);
-    }
-  };
-  put({
-    'package.json':
-      '{ "name": "order-desk", "private": true, "dependencies": { "@sap/cds": "^10" }, "scripts": { "test": "node -e 0" } }\n',
-    'db/schema.cds':
-      "using { cuid } from '@sap/cds/common';\nnamespace my.orders;\n\nentity Orders : cuid {\n  orderNo : String(20);\n}\n",
-    'srv/orders-service.cds':
-      "using { my.orders as db } from '../db/schema';\n\nservice OrdersService {\n  entity Orders as projection on db.Orders;\n}\n",
-    '_i18n/i18n.properties': 'Orders=Order\n',
-    '_i18n/i18n_de.properties': 'Orders=Auftrag\n',
-    ...files,
-  });
-  fs.symlinkSync(path.join(sampleProject(), 'node_modules'), path.join(dir, 'node_modules'), 'dir');
-  const git = (...args) =>
-    spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...args], {
-      cwd: dir,
-      encoding: 'utf8',
-    });
-  git('init', '-q', '-b', 'main');
-  fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules\n');
-  git('add', '-A');
-  git('commit', '-qm', 'init');
-  const init = (...args) => {
-    const env = { ...process.env };
-    delete env.CLAUDE_PROJECT_DIR;
-    return spawnSync(process.execPath, [CAPLINE, 'init', ...args], {
-      cwd: dir,
-      encoding: 'utf8',
-      env,
-    });
-  };
-  const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
-  const has = (rel) => fs.existsSync(path.join(dir, rel));
-  /** The action the command reported for a path. */
-  const action = (res, rel) =>
-    res.stdout.match(new RegExp(`^  (\\w+)\\s+${rel.replace(/[.\\/]/g, '\\$&')}(\\s|$)`, 'm'))?.[1];
-  const remove = () => fs.rmSync(dir, { recursive: true, force: true });
-  return { dir, put, git, init, read, has, action, remove };
-}
+/** A small CAP project in a temp git repository (test/fixtures/small-project.mjs). */
+const project = (files = {}) => smallProject(files, { prefix: 'capline-init' });
 
 describe('capline init', () => {
   it('reads what the project shows and proposes its first configuration', () => {
@@ -167,8 +121,9 @@ describe('capline init', () => {
       const again = p.init('--no-registry');
       expect(again.status, again.stderr).toBe(0);
       const actions = [...again.stdout.matchAll(/^ {2}(\w+)\s+\S/gm)].map((m) => m[1]);
-      expect(new Set(actions)).toEqual(new Set(['current', 'keep', 'update', 'registry']));
-      expect(again.stdout).toMatch(/^ {2}update\s+\.claude\/capline\.lock\.json/m);
+      // The record included: a run that changes nothing does not rewrite it.
+      expect(new Set(actions)).toEqual(new Set(['current', 'keep', 'registry']));
+      expect(again.stdout).toMatch(/^ {2}current\s+\.claude\/capline\.lock\.json$/m);
       expect(p.git('status', '--porcelain', '-uall').stdout).toBe(before);
     } finally {
       p.remove();

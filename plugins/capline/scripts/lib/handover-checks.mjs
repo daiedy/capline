@@ -30,10 +30,12 @@ import {
 } from './hook-utils.mjs';
 import { agentKey, readAudit, appendAudit, mcpGaps } from './mcp-audit.mjs';
 import { protectedWriteHit, reasonFor } from './protected-paths.mjs';
+import { unchangedSinceStart } from './session-baseline.mjs';
 import {
   runLinter,
-  appHasTool,
+  appTool,
   notInstalledNote,
+  ROOT_CODE_SCOPE,
   UI5_SCOPE,
   APP_ESLINT_SCOPE,
   APP_ESLINT_EXCLUDE,
@@ -97,10 +99,13 @@ export function appErrors(root, files) {
       ['eslint', js],
     ]) {
       if (!targets.length) continue;
-      if (!appHasTool(appDir, tool)) notes.push(notInstalledNote(root, appDir, tool));
+      const { state, bin } = appTool(appDir, tool);
+      // A tool the app never declared is no gate of the app (amendment F, proof of step 8).
+      if (state === 'undeclared') continue;
+      if (state === 'missing') notes.push(notInstalledNote(root, appDir, tool));
       else
         errors.push(
-          ...errorLines(root, `${tool} (${app})`, runLinter(tool, appDir, targets, TIMEOUT))
+          ...errorLines(root, `${tool} (${app})`, runLinter(tool, appDir, targets, TIMEOUT, bin))
         );
     }
   }
@@ -133,6 +138,7 @@ export function writeRoute(root, input) {
     unrecorded,
     lintScope: changed.filter((p) => mine.has(p) || !recorded.has(p)),
     protectedWrites: unrecorded
+      .filter((p) => !unchangedSinceStart(root, input.session_id, p))
       .map((p) => ({ p, hit: protectedWriteHit(root, p) }))
       .filter((x) => x.hit),
   };
@@ -163,11 +169,7 @@ export function handoverFindings(root, input, report) {
   const text = typeof report === 'string' ? report : '';
   const route = writeRoute(root, input);
   const scope = route.lintScope;
-  const cdsAndSrv = scope.filter(
-    (p) =>
-      p.endsWith('.cds') ||
-      isUnder(p, ['srv/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.js'])
-  );
+  const cdsAndSrv = scope.filter((p) => p.endsWith('.cds') || isUnder(p, ROOT_CODE_SCOPE));
   const app = appErrors(
     root,
     scope.filter((p) => isUnder(p, UI5_SCOPE))

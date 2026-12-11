@@ -122,7 +122,8 @@ export function projectNow(root = repoRoot()) {
   const stateCommit = firstToken('Last commit');
   return {
     branch: gitBranch || (head ? 'HEAD' : '?'),
-    dirty: out(['status', '--porcelain']).split('\n').filter(Boolean).length,
+    // The files of this project only: it may be one folder of a repository.
+    dirty: out(['status', '--porcelain', '--', '.']).split('\n').filter(Boolean).length,
     lastCommit: last || '?',
     feature: feature && feature !== 'none' ? feature : null,
     phase: line('Phase') || 'none',

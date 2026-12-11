@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { LOCK_FILE } from './init-lock.mjs';
 
 /**
  * The usual install locations of Node.js and its tools, tried behind the PATH a session has: a
@@ -85,18 +86,46 @@ export function projectRequire(root) {
 }
 
 let cachedRoot = null;
+/** Whether a folder is the root of a CAP project: its package.json names `@sap/cds`, or it holds a model. */
+function isCapRoot(dir) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+    if ({ ...pkg.dependencies, ...pkg.devDependencies }['@sap/cds'] !== undefined) return true;
+  } catch {
+    // no package.json: the model decides
+  }
+  return ['db', 'srv'].some((d) => {
+    try {
+      return fs.readdirSync(path.join(dir, d)).some((n) => n.endsWith('.cds'));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
- * The project a script works on, never the folder the script lives in: CLAUDE_PROJECT_DIR when
- * Claude Code runs the script (a hook, a skill), else the top of the git checkout around the
- * working directory, else the working directory. Answered once per process and working directory.
+ * The project a script works on, never the folder the script lives in. CLAUDE_PROJECT_DIR when
+ * Claude Code runs the script (a hook, a skill). From a terminal the answer is looked for from the
+ * working directory up to the top of its git checkout, because a project may be one folder of a
+ * repository (a package of a monorepo): the nearest folder the pipeline is set up in, else the
+ * nearest root of a CAP project, else the top of the checkout, else the working directory.
+ * Answered once per process and working directory.
  */
 export function repoRoot() {
   const fromEnv = process.env.CLAUDE_PROJECT_DIR;
   if (fromEnv) return path.resolve(fromEnv);
   const cwd = process.cwd();
   if (cachedRoot?.cwd === cwd) return cachedRoot.root;
-  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
-  const root = top.status === 0 && top.stdout.trim() ? top.stdout.trim() : cwd;
+  const top = checkoutTop(cwd);
+  const up = [];
+  // Only inside the checkout: a folder above it is never this project.
+  if (cwd === top || cwd.startsWith(top + path.sep))
+    for (let d = cwd; ; d = path.dirname(d)) {
+      up.push(d);
+      if (d === top) break;
+    }
+  const root =
+    up.find((d) => exists(path.join(d, LOCK_FILE))) ?? up.find((d) => isCapRoot(d)) ?? top;
   cachedRoot = { cwd, root };
   return root;
 }
@@ -139,6 +168,42 @@ export function envWithNode(extra = {}) {
   const current = process.env.PATH || '';
   const parts = [...current.split(':'), ...NODE_BIN_DIRS].filter(Boolean);
   return { ...process.env, PATH: [...new Set(parts)].join(':'), ...extra };
+}
+
+const topCache = new Map();
+/** The top of the git checkout around `dir`; `dir` itself outside a checkout. */
+function checkoutTop(dir) {
+  if (topCache.has(dir)) return topCache.get(dir);
+  const res = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8' });
+  const top = res.status === 0 && res.stdout.trim() ? res.stdout.trim() : dir;
+  topCache.set(dir, top);
+  return top;
+}
+
+/**
+ * The path of a command line tool the project can run, or null. The project's own install counts:
+ * `node_modules/.bin` of `dir` or of a folder above it up to the top of its git checkout, where a
+ * workspace keeps its tools. With `global` the command on the PATH counts too (`cds`, which CAP
+ * installs globally). The pipeline runs a tool only from this path, never through `npx <tool>`:
+ * without an install npx fetches the tool from the registry, and a hook would then run a
+ * formatter or a linter the project never chose.
+ * @param {string} dir the folder the tool runs in
+ * @param {string} tool the command name
+ * @param {{global?: boolean}} [options] also accept the command on the PATH
+ * @returns {string|null} absolute path of the executable
+ */
+export function toolPath(dir, tool, { global = false } = {}) {
+  const top = checkoutTop(dir);
+  for (let d = path.resolve(dir); ; d = path.dirname(d)) {
+    const bin = path.join(d, 'node_modules', '.bin', tool);
+    if (exists(bin)) return bin;
+    if (d === top || path.dirname(d) === d) break;
+  }
+  if (!global) return null;
+  for (const p of (envWithNode().PATH || '').split(':')) {
+    if (p && exists(path.join(p, tool))) return path.join(p, tool);
+  }
+  return null;
 }
 
 /**
@@ -226,10 +291,16 @@ export function isUnder(relPath, patterns) {
  * @returns {{status:string, path:string}[]}
  */
 export function changedFiles(root = repoRoot(), pathspecs = []) {
-  const res = run('git', ['status', '--porcelain', '-uall', '--', ...pathspecs], {
-    cwd: root,
-    timeoutMs: 20_000,
-  });
+  // git names a path from the top of the checkout whatever the working directory. A project that
+  // is one folder of a repository gets its own files only, named from its own root, like every
+  // pattern of the gates expects them.
+  const shown = spawnSync('git', ['rev-parse', '--show-prefix'], { cwd: root, encoding: 'utf8' });
+  const prefix = shown.status === 0 ? shown.stdout.trim() : '';
+  const res = run(
+    'git',
+    ['status', '--porcelain', '-uall', '--', ...(pathspecs.length ? pathspecs : ['.'])],
+    { cwd: root, timeoutMs: 20_000 }
+  );
   if (res.code !== 0) return [];
   return res.stdout
     .split('\n')
@@ -239,7 +310,9 @@ export function changedFiles(root = repoRoot(), pathspecs = []) {
       let p = line.slice(3);
       if (p.includes(' -> ')) p = p.split(' -> ').pop();
       return { status: status.trim(), path: p.replace(/^"|"$/g, '') };
-    });
+    })
+    .filter((c) => c.path.startsWith(prefix))
+    .map((c) => ({ ...c, path: c.path.slice(prefix.length) }));
 }
 
 export function currentBranch(root = repoRoot()) {
@@ -296,7 +369,9 @@ function writeLog(root, name, text) {
  * @returns {string} the text, or the summary, with the repo-relative log path when one was written
  */
 export function relay(root, name, text, summarize, { keep = false } = {}) {
-  const whole = String(text ?? '');
+  // Colour codes of a test runner or a compiler are noise for the reader of a hook's text.
+  // eslint-disable-next-line no-control-regex
+  const whole = String(text ?? '').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
   const fits = whole.length <= HOOK_OUTPUT_MAX;
   if (fits && !keep) return whole;
   let file;

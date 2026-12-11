@@ -148,7 +148,9 @@ describe('SubagentStop lint gate of the apps (ADR-0029 amendment D-F)', () => {
     });
     expect(passed.status, passed.stderr).toBe(0);
     expect(passed.stderr).toBe('');
-    expect(passed.npx).toBe(true);
+    // The linters ran from the app's own install (the block above is their findings), never
+    // through npx.
+    expect(passed.npx).toBe(false);
   });
 
   it('blocks a hand-over on ui5lint errors in webapp JavaScript', () => {
@@ -163,7 +165,7 @@ describe('SubagentStop lint gate of the apps (ADR-0029 amendment D-F)', () => {
     expect(res.status, res.stderr).toBe(0);
     expect(res.npx).toBe(false);
     for (const tool of ['ui5lint', 'eslint']) {
-      const note = `app/bare: ${tool} is not installed (no app/bare/node_modules/.bin/${tool}), its check was skipped; run \`npm install\` in app/bare.`;
+      const note = `app/bare: ${tool} is declared in app/bare/package.json and not installed, its check was skipped; run \`npm install\` in app/bare.`;
       // Exactly once: the per-file checks of SubagentStop do not repeat it.
       expect(res.message.split(note), res.message).toHaveLength(2);
     }

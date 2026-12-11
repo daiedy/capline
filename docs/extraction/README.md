@@ -8,6 +8,7 @@ Working record of the extraction of the agentic pipeline out of daiedy/Test_CAP 
 | `audit/*.md` | 1 | The ledgers: one row per statement with the reason |
 | `KNOWLEDGE.md` | 2 | Where each ADR and each pattern row goes |
 | `SPIKE.md` | 3 | What a trial plugin showed about the points the documentation leaves open |
+| `PROOF.md` | 8 | The run on three public CAP projects: what fired falsely, what was false or silent, what was corrected, what stays |
 
 ## Status on 2026-12-10
 
@@ -20,7 +21,8 @@ Working record of the extraction of the agentic pipeline out of daiedy/Test_CAP 
 | 5. Create the repository | Done on 2026-11-20: this repository, private, a fresh history from `ea7ed81` of the source project |
 | 6. Adapt the code to life in a plugin | Done on 2026-11-27 (ADR-0034): two roots, `hooks/hooks.json`, agent roles, the `capline` command, switches in `.claude/pipeline.json`, the CAP runtime from the project, tests on a pinned sample project |
 | 7. Install command | Done on 2026-12-10 (ADR-0035): `capline init` with its record `.claude/capline.lock.json`, the skill `/capline:init`; checked on a fresh CAP project and on the source project without its own copy of the pipeline |
-| 8 to 10 | Not started; see the README of the repository |
+| 8. Proof on other projects | Done on 2026-12-10 (`PROOF.md`, ADR-0036): `cap-js/incidents-app`, `SAP-samples/cap-sflight`, the `bookshop` package of `SAP-samples/cloud-cap-samples`; live `/capline:init` on the first |
+| 9 and 10 | Not started; see the README of the repository |
 
 Decided with the user on 2026-11-20: the first version keeps this project's defaults and opens three switches (languages, test command, tracker), with a warning where a project differs; CI gets the pipeline scripts by a checkout of the plugin repository at a tag (`AUDIT.md`, finding 1).
 

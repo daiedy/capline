@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { projectRequire } from './lib/hook-utils.mjs';
+import { projectRequire, toolPath } from './lib/hook-utils.mjs';
 import { sourcesHash } from './lib/registry-sources.mjs';
 
 /** Folder of the generated OpenAPI documents, relative to the project root. */
@@ -63,9 +63,11 @@ export function openApiAvailable(root) {
  * @returns {Array<string>} the written files, relative to the root
  */
 export function writeOpenApi(root, hash) {
+  const cds = toolPath(root, 'cds', { global: true });
+  if (!cds) throw new Error('no cds command: install @sap/cds-dk in the project or globally');
   const r = spawnSync(
-    'npx',
-    ['cds', 'compile', 'srv', '--to', 'openapi', '-l', 'en', '-s', 'all', '-o', API_DIR],
+    cds,
+    ['compile', 'srv', '--to', 'openapi', '-l', 'en', '-s', 'all', '-o', API_DIR],
     { cwd: root, encoding: 'utf8', timeout: 120000 }
   );
   if (r.status !== 0) {

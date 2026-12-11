@@ -335,8 +335,9 @@ export async function serviceElements(root) {
   }
   cds.root = root;
   const all = new Set();
-  const constrained = [];
-  if (!cds.resolve('*')?.length) return { all, constrained };
+  // By element name: an entity exposed by two services is one element of the wiki.
+  const byName = new Map();
+  if (!cds.resolve('*')?.length) return { all, constrained: [] };
   const { definitions } = await cds.load('*');
   const services = Object.keys(definitions).filter((n) => definitions[n].kind === 'service');
   for (const [name, def] of Object.entries(definitions)) {
@@ -348,10 +349,13 @@ export async function serviceElements(root) {
       const annotations = Object.keys(el).filter(
         (k) => k === '@mandatory' || k === '@assert' || k.startsWith('@assert.')
       );
-      if (annotations.length && !el.virtual)
-        constrained.push({ name: `${entity}.${element}`, annotations });
+      if (annotations.length && !el.virtual) {
+        const name = `${entity}.${element}`;
+        byName.set(name, [...new Set([...(byName.get(name) ?? []), ...annotations])]);
+      }
     }
   }
+  const constrained = [...byName].map(([name, annotations]) => ({ name, annotations }));
   return { all, constrained };
 }
 

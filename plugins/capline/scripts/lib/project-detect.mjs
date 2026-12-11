@@ -24,6 +24,37 @@ function translationsIn(dir) {
     .filter(Boolean);
 }
 
+/** Whether a folder holds a CAP model where CAP looks for one: a .cds file under db/ or srv/. */
+export function hasCapModel(root) {
+  return ['db', 'srv'].some((d) => {
+    try {
+      return fs.readdirSync(path.join(root, d)).some((n) => n.endsWith('.cds'));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The folders directly under `root` that are CAP projects of their own (the packages of a
+ * monorepo): the pipeline serves one CAP project, so a root without a model names them.
+ * @param {string} root project root
+ * @returns {string[]} folder names, sorted
+ */
+export function capPackages(root) {
+  let entries;
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules')
+    .map((e) => e.name)
+    .filter((n) => hasCapModel(path.join(root, n)))
+    .sort();
+}
+
 /** Folders under `app/` that hold a UI5 application (`webapp/manifest.json`). */
 function applications(root) {
   const dir = path.join(root, 'app');
@@ -73,13 +104,7 @@ export function detectProject(root) {
     name: projectName(root),
     runtime: java ? 'java' : declared || installed ? 'node' : 'unknown',
     cds: { declared, installed },
-    hasModel: ['db', 'srv'].some((d) => {
-      try {
-        return fs.readdirSync(path.join(root, d)).some((n) => n.endsWith('.cds'));
-      } catch {
-        return false;
-      }
-    }),
+    hasModel: hasCapModel(root),
     apps,
     translations,
     testScript: Boolean(pkg?.scripts?.test),
@@ -95,8 +120,9 @@ export function detectProject(root) {
  */
 export function firstConfig(facts) {
   const config = {};
-  // The base bundle has no suffix; `en` names it, the translations follow.
-  if (facts.translations.length) config.languages = ['en', ...facts.translations];
+  // The base bundle has no suffix; `en` names it (the install report says it is an assumption),
+  // the translations follow. A bundle `_en` beside the base one adds nothing to the list.
+  if (facts.translations.length) config.languages = [...new Set(['en', ...facts.translations])];
   if (!facts.github) config.tracker = 'none';
   return config;
 }

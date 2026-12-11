@@ -27,7 +27,7 @@ export const MCP_RULES = [
   },
   {
     label: 'CAP handlers',
-    files: ['srv/**/*.js'],
+    files: ['srv/**/*.{js,ts}'],
     needs: ['mcp__cds-mcp__search_docs', 'mcp__cds-mcp__search_model'],
   },
   {
@@ -37,7 +37,7 @@ export const MCP_RULES = [
   },
   {
     label: 'UI5 code',
-    files: ['app/**/webapp/**/*.js', 'app/**/webapp/**/*.xml'],
+    files: ['app/**/webapp/**/*.{js,ts}', 'app/**/webapp/**/*.xml'],
     exclude: ['app/**/webapp/test/**', 'app/**/webapp/localService/**'],
     needs: [
       'mcp__ui5-mcp-server__get_api_reference',
@@ -48,7 +48,7 @@ export const MCP_RULES = [
   },
   {
     label: 'UI tests',
-    files: ['app/**/webapp/test/**/*.js'],
+    files: ['app/**/webapp/test/**/*.{js,ts}'],
     needs: [
       'mcp__fiori-mcp__search_docs',
       'Skill:ui5:ui5-best-practices-opa5',
@@ -57,7 +57,7 @@ export const MCP_RULES = [
   },
   {
     label: 'backend tests',
-    files: ['test/**/*.js'],
+    files: ['test/**/*.{js,ts}'],
     // Only a test that touches CAP or the application; a pipeline test of scripts/ has no CAP
     // API or model name to ask about (four justified skips in #14, retro 2026-10-05).
     contains: /@sap\/cds|@cap-js\/|\bcds\.test\b|['"](?:\.\.\/)+(?:srv|db|app)\//,

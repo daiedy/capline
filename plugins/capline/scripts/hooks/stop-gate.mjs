@@ -35,6 +35,7 @@ import {
   emitJson,
 } from '../lib/hook-utils.mjs';
 import { protectedWriteHit, reasonFor } from '../lib/protected-paths.mjs';
+import { unchangedSinceStart } from '../lib/session-baseline.mjs';
 import { stateShapeErrors, statePrintedBytes, STATE_PRINT_BUDGET } from '../lib/doc-shapes.mjs';
 import { appendMetric, recordGate, runningAgents } from '../lib/metrics-log.mjs';
 import {
@@ -66,14 +67,6 @@ process.on('exit', (code) => {
     // metrics are best effort
   }
 });
-
-function porcelain(root, paths) {
-  const res = run('git', ['status', '--porcelain', '-uall', '--', ...paths], {
-    cwd: root,
-    timeoutMs: 20_000,
-  });
-  return res.code === 0 ? res.stdout : '';
-}
 
 /**
  * Fingerprint of the changed code: every changed path under CODE_PATHS with its state and the hash
@@ -215,7 +208,8 @@ try {
   const protectedChanged = changedFiles(root)
     .filter((c) => !c.status.startsWith('D'))
     .map((c) => ({ p: c.path, untracked: c.status === '??', hit: protectedWriteHit(root, c.path) }))
-    .filter((x) => x.hit);
+    // Changed before this session and not since: not this session's write (session-baseline.mjs).
+    .filter((x) => x.hit && !unchangedSinceStart(root, input.session_id, x.p));
   if (protectedChanged.length && gateOn(root, 'stop-gate.protected')) {
     // A branch name is not a boundary (any agent can create `chore/x`); only the user-held
     // environment variable counts as sanction (ADR-0016).
@@ -246,7 +240,7 @@ try {
 
   // ADR-0018: docs/STATE.md is a dashboard; a narrative or an extra section cannot accumulate there.
   const stateDoc = path.join(root, 'docs', 'STATE.md');
-  if (exists(stateDoc) && porcelain(root, ['docs/STATE.md']).trim()) {
+  if (exists(stateDoc) && changedFiles(root, ['docs/STATE.md']).length) {
     const text = fs.readFileSync(stateDoc, 'utf8');
     const errors = stateShapeErrors(text);
     const shapeBroken = errors.length > 0;
@@ -323,12 +317,10 @@ try {
   }
 
   // 2. STATE.md and CHANGELOG.md must be touched when code changed
-  const docsStatus = porcelain(root, ['docs/STATE.md', 'docs/CHANGELOG.md']);
+  // Through changedFiles(): its paths are the project's own, also where the project is one
+  // folder of a repository and git names them from the top.
   const touched = new Set(
-    docsStatus
-      .split('\n')
-      .filter(Boolean)
-      .map((l) => l.slice(3).trim())
+    changedFiles(root, ['docs/STATE.md', 'docs/CHANGELOG.md']).map((c) => c.path)
   );
   const missing = ['docs/STATE.md', 'docs/CHANGELOG.md'].filter((f) => !touched.has(f));
   if (missing.length && gateOn(root, 'stop-gate.docs')) {
