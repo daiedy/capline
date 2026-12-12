@@ -76,7 +76,8 @@ export function projectDifferences(root) {
       'TypeScript sources under srv/: the hooks and the registry read them like JavaScript; the rules, the templates and the patterns of the pipeline describe JavaScript handlers.'
     );
 
-  if (!toolPath(root, 'cds', { global: true }))
+  // Only where there is a model to draw and to document: a project without one misses nothing.
+  if (hasCapModel(root) && !toolPath(root, 'cds', { global: true }))
     out.push(
       'No cds command, in the project or on the PATH (@sap/cds-dk): the diagram of the domain model and the API documents are not generated.'
     );
