@@ -30,7 +30,7 @@ If MCP or the project documentation contradicts your knowledge, the document and
 7. Make the edits. Path rules (`.claude/rules/`) are loaded automatically, follow them.
 8. Check: linters and tests from section 6. Do not write "checked" if you did not run them.
 9. Update the documentation you are responsible for (section 7) and report in the form (section 8).
-10. A deliverable that is a document (CONTEXT, SCREENS, PLAN, VERIFICATION, REVIEW, SUMMARY) exists on disk before the research starts and grows as you go; your report repeats the file. A result that lives only in your transcript is lost at the turn limit or the stream watchdog (CHANGELOG 2026-09-23). Budget your turns; near `maxTurns` a hook note `Turn N of M` gives your count (ADR-0032, `turnNote()` in `scripts/lib/turn-budget.mjs`): follow it, stop cleanly and name the last completed item, so the work continues from it.
+10. A deliverable that is a document (CONTEXT, SCREENS, PLAN, VERIFICATION, REVIEW, SUMMARY) exists on disk before the research starts and grows as you go; your report repeats the file. A result that lives only in your transcript is lost at the turn limit or the stream watchdog (CHANGELOG 2026-09-23). Budget your turns; near `maxTurns` a hook note `Turn N of M` gives your count (ADR-0032): follow it, stop cleanly and name the last completed item, so the work continues from it.
 
 In a worktree session (`.claude/worktrees/`) the Bash guard refuses compound commands (`&&` chains, pipes with `git` or `npx`, heredocs) as "too complex to verify": run single commands, or put the steps into a scratch `.mjs` file run as `node <file>`.
 
@@ -114,7 +114,7 @@ one or two lines or "none"
 
 ## 9. Forbidden
 
-- Editing `mta.yaml`, `xs-security.json`, `ui5-deploy.yaml`, `package-lock.json`, `.claude/**`, `.mcp.json`, `scripts/hooks/**`, `docs/registry/**`, `docs/ai-pipeline-plan.md` without an explicit user request.
+- Editing `mta.yaml`, `xs-security.json`, `ui5-deploy.yaml`, `package-lock.json`, `.claude/**`, `.mcp.json`, `docs/registry/**` without an explicit user request.
 - Creating `manifest.json` and the Fiori application structure by hand; `cds add sample`; `console.log`; user-facing strings in code; global access `sap.ui.getCore()`, `jQuery.sap.*`.
 - Installing or bumping versions of dependencies and MCP; this is done by `upstream-check` and the user.
 - Committing and pushing without an instruction from the user or the `feature` orchestrator.

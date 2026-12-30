@@ -1,6 +1,6 @@
 // The install command (`capline init`) writes into a project what the plugin cannot deliver: the
-// path rules, the CLAUDE.md block, the MCP servers, the settings, the first configuration and the
-// documents the pipeline maintains. It never overwrites what the project wrote or changed, and
+// path rules, the reference files (`templates/`), the CLAUDE.md block, the MCP servers, the
+// settings, the first configuration and the documents the pipeline maintains. It never overwrites what the project wrote or changed, and
 // what it wrote is no protected write for the gates while nobody changed it.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +14,11 @@ import { protectedWriteHit } from '../plugins/capline/scripts/lib/protected-path
 import { stateShapeErrors } from '../plugins/capline/scripts/lib/doc-shapes.mjs';
 
 const RULES = fs.readdirSync(path.join(plugin, 'rules')).filter((n) => n.endsWith('.md'));
+// Every reference file of the plugin, as the project-relative path the prompts name.
+const TEMPLATES = fs
+  .readdirSync(path.join(plugin, 'templates'), { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile())
+  .map((e) => path.relative(plugin, path.join(e.parentPath, e.name)).split(path.sep).join('/'));
 
 /** A small CAP project in a temp git repository (test/fixtures/small-project.mjs). */
 const project = (files = {}) => smallProject(files, { prefix: 'capline-init' });
@@ -68,6 +73,14 @@ describe('capline init', () => {
         expect(p.read(`.claude/rules/${name}`)).toBe(
           fs.readFileSync(path.join(plugin, 'rules', name), 'utf8')
         );
+      }
+      // The reference files the prompts name as `templates/<file>`, the subfolder included.
+      expect(TEMPLATES).toEqual(
+        expect.arrayContaining(['templates/entity.cds', 'templates/feature/PLAN.md'])
+      );
+      for (const rel of TEMPLATES) {
+        expect(p.action(res, rel), rel).toBe('create');
+        expect(p.read(rel)).toBe(fs.readFileSync(path.join(plugin, rel), 'utf8'));
       }
       // CLAUDE.md: the project's own head, then the block between the markers.
       const claude = p.read('CLAUDE.md');
@@ -139,6 +152,7 @@ describe('capline init', () => {
         '{ "env": { "PIPELINE_LANG": "de" }, "permissions": { "deny": ["Read(./secrets/**)"] } }\n',
       '.claude/pipeline.json': '{ "tracker": "none" }\n',
       '.claude/rules/data.md': '# Our own data rule\n',
+      'templates/handler.js': '// Our own handler reference\n',
       'docs/STATE.md': '# Our state\n',
     });
     try {
@@ -166,6 +180,10 @@ describe('capline init', () => {
       expect(p.read('docs/STATE.md')).toBe('# Our state\n');
       expect(p.read('.claude/rules/data.md')).toBe('# Our own data rule\n');
       expect(p.action(res, '.claude/rules/data.md')).toBe('keep');
+      // A reference file of the project's own is kept too; the others come beside it.
+      expect(p.read('templates/handler.js')).toBe('// Our own handler reference\n');
+      expect(p.action(res, 'templates/handler.js')).toBe('keep');
+      expect(p.action(res, 'templates/entity.cds')).toBe('create');
       expect(res.stdout).toContain(
         'the project has its own file of this name (--force overwrites)'
       );
@@ -211,6 +229,7 @@ describe('capline init', () => {
       );
       const written = [
         '.claude/rules/data.md',
+        'templates/entity.cds',
         '.mcp.json',
         '.claude/settings.json',
         '.claude/pipeline.json',

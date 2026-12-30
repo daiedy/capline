@@ -10,7 +10,7 @@
     {
       "name": "capline",
       "source": "./plugins/capline",
-      "description": "Agentic delivery pipeline for SAP CAP and Fiori projects. Extraction in progress: not installable yet."
+      "description": "Agentic delivery pipeline for SAP CAP and Fiori projects."
     }
   ]
 }
