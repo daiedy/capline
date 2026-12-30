@@ -168,7 +168,7 @@ Rules for a change here; they were part of the path rules while the pipeline liv
 | 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and documents | Done, `docs/decisions/ADR-0035-install-command.md`; the reading of an existing project by the architect is written and not yet run on a real one |
 | 8. Proof on other CAP projects | Done, `docs/extraction/PROOF.md` and `docs/decisions/ADR-0036-what-other-projects-showed.md`: three public projects, six checks that fired falsely and eight false statements or silent gaps corrected |
 | 9. Switch the source project to the plugin | Done on its branch: the project's own copy of the pipeline is removed, the plugin is enabled at the tag `capline--v0.1.0`, its CI calls the command from a checkout of this repository. What the switch showed and changed here is in `CHANGELOG.md`, 0.1.0 |
-| 10. Manuals | Not started |
+| 10. Manuals | Done in the source project: its README section "How the pipeline works", the flow diagram and the two manual pages describe the plugin layout (what lives in the plugin, what in a project). This repository has no manual of its own yet |
 
 ## What is missing
 
