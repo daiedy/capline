@@ -17,7 +17,18 @@ A plugin delivers agents, skills, hooks and a command. It cannot deliver what a 
 8. **Hooks find Node.js themselves.** `hooks/hooks.json` starts every hook through `bin/capline-hook`, which adds the usual install locations behind the PATH of the session; a desktop session may come without `node`.
 9. **Commands carry the plugin's name.** The skills are typed `/capline:<skill>`; the prompt marker of the metrics records the skill alone.
 
-## Alternatives
+## Amendment: the reference files are written into the project (step 9 of the extraction, 2026-12-30; proposed, waits for the user's review of the step)
+Decision 2 listed what the command writes and left out `templates/`. The prompts, the rules and the hook messages name `templates/<file>` as a path of the project, 26 times, and the source project was the only one that had the folder: there the agents found their reference files, anywhere else they would have been sent to a file that does not exist.
+
+10. **The reference files are copies the project owns, like the path rules.** `capline init` writes every file of the plugin's `templates/` under the same path of the project and records it. A later run updates a file that is still as recorded and keeps one the project changed: a project adapts a reference file to its own conventions, and that adaptation is the point of having the copy.
+
+| Option | Why rejected |
+|---|---|
+| The prompts name the plugin's folder (`${CLAUDE_PLUGIN_ROOT}/templates`) | The variable is replaced in skill text only (ADR-0034): a rule copied into a project and a hook message have none. The path it stands for differs per machine and version, and a project could not adapt a file |
+| The agent asks a command for a template (`capline template <name>`) | One more call in every task that writes a new file, and still no place for the project's adaptation |
+| Leave the folder to the project | Every project but the source one starts with 26 pointers to nothing |
+
+Consequence: 16 more files in a project and in its record; a changed plugin template reaches a project only while the project has not touched its copy, which `capline init` reports as "kept".
 | Option | Why rejected |
 |---|---|
 | The skill writes the files itself | Different on every run, slow, and every write under `.claude/` meets the edit guard |
