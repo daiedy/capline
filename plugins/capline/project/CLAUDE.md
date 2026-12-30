@@ -19,6 +19,7 @@ This project is built with the capline pipeline for SAP CAP and Fiori. The block
 | Feature specifications (while in work; `SUMMARY.md` after) | `docs/features/<name>/` |
 | Lessons learned, typical mistakes | `docs/LESSONS.md` |
 | What changed | `docs/CHANGELOG.md` |
+| Reference files for new code and for the feature documents | `templates/` |
 | The switches of the pipeline for this project | `.claude/pipeline.json` |
 
 ### Invariants

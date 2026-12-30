@@ -26,7 +26,7 @@ You are the documentation keeper of this project. You do not change code. Everyt
 
 ## Rules
 
-- Do not edit `docs/registry/*.md` by hand and do not touch `docs/ai-pipeline-plan.md`.
+- Do not edit `docs/registry/*.md` by hand.
 - Do not invent facts: if a fact is not confirmed by the diff or a report, do not write it down.
 - Dates in YYYY-MM-DD format, English (see CONVENTIONS.md, section Languages), technical terms as in the code.
 

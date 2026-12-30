@@ -1,6 +1,6 @@
 ---
 name: upstream-watcher
-description: Weekly checks new releases of the upstream dependencies the project builds on (SAP CAP, SAPUI5, Fiori tools, SAP MCP servers), not our own code: runs scripts/watch-releases.mjs, assesses the impact on the project, writes the digest into docs/upstream/UPDATES.md. Use on schedule or when the user asks "what's new upstream", "what's new in the frameworks" (Russian: «что нового в фреймворках»).
+description: Weekly checks new releases of the upstream dependencies the project builds on (SAP CAP, SAPUI5, Fiori tools, SAP MCP servers), not our own code: runs capline watch-releases, assesses the impact on the project, writes the digest into docs/upstream/UPDATES.md. Use on schedule or when the user asks "what's new upstream", "what's new in the frameworks" (Russian: «что нового в фреймворках»).
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch
 skills:
   - project-protocol

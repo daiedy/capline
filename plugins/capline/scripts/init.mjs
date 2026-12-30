@@ -7,6 +7,8 @@
  * the path rules, the MCP servers, the project settings or the documents the pipeline maintains.
  * This command writes them, from the files under project/, rules/ and templates/ of the plugin:
  *   - `.claude/rules/*.md`: the path rules, as copies the command owns;
+ *   - `templates/**`: the reference files the prompts, the rules and the hook messages name, as
+ *     copies the command owns, so a project can read them and adapt them to its own conventions;
  *   - `CLAUDE.md`: the block between the capline markers; the rest of the file is the project's;
  *   - `.mcp.json`, `.claude/settings.json`: the servers and the read denials, merged in;
  *   - `.claude/pipeline.json`: the first configuration, from what the project shows;
@@ -16,7 +18,8 @@
  *   - `docs/registry`: generated, when the project has a model and its CAP runtime installed.
  * It never overwrites a file the project wrote or changed: `.claude/capline.lock.json` records the
  * hash of every file the command wrote, and only a file that still has that hash is updated.
- * `--force` overwrites a changed copy of a rule; `--dry-run` writes nothing and prints the plan.
+ * `--force` overwrites a changed copy of a rule or a template; `--dry-run` writes nothing and prints
+ * the plan.
  * Runs in the project: the working directory, or CLAUDE_PROJECT_DIR.
  */
 import fs from 'node:fs';
@@ -72,8 +75,8 @@ function own(rel, text) {
 }
 
 /**
- * A file the command owns (a rule): created when missing, updated while the project has not
- * changed the copy the command wrote, kept otherwise.
+ * A file the command owns (a rule, a template): created when missing, updated while the project
+ * has not changed the copy the command wrote, kept otherwise.
  */
 function managed(rel, text) {
   const current = read(rel);
@@ -131,6 +134,16 @@ function merged(rel, merge, what) {
 // ---------- the path rules ----------
 for (const name of fs.readdirSync(path.join(plugin, 'rules')).sort())
   if (name.endsWith('.md')) managed(`.claude/rules/${name}`, source(`rules/${name}`));
+
+// ---------- the reference files ----------
+// The prompts, the rules and the hook messages name `templates/<file>`. A plugin has no path a
+// prompt could name, so the project gets its own copies, owned like the rules.
+for (const entry of fs
+  .readdirSync(path.join(plugin, 'templates'), { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile())
+  .map((e) => path.relative(plugin, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
+  .sort())
+  managed(entry, source(entry));
 
 // ---------- CLAUDE.md: the block between the markers ----------
 {
@@ -315,9 +328,22 @@ if (packages.length)
   );
 if (report.some(([, a]) => a === 'keep'))
   next.push('Files marked "keep" are the project\'s own and were not touched.');
-next.push(
-  'The pipeline uses skills of the plugins ui5 (marketplace claude-plugins-official) and cap-developer (marketplace cap): enable them for this project.'
-);
+// What the settings of the project already say is not asked for again.
+const enabled = (() => {
+  try {
+    return JSON.parse(read('.claude/settings.json') ?? '{}').enabledPlugins ?? {};
+  } catch {
+    return {};
+  }
+})();
+if (!enabled['capline@capline'])
+  next.push(
+    'Enable the plugin for everyone who opens the project: extraKnownMarketplaces and enabledPlugins in .claude/settings.json (README of the plugin, "Enabling the plugin in a project").'
+  );
+if (!enabled['ui5@claude-plugins-official'] || !enabled['cap-developer@cap'])
+  next.push(
+    'The pipeline uses skills of the plugins ui5 (marketplace claude-plugins-official) and cap-developer (marketplace cap): enable them for this project.'
+  );
 if (facts.github) next.push('Create the backlog labels once: capline backlog setup-labels');
 if (wikiRuleAreas(root).length === WIKI_BUILTIN_AREAS.length)
   next.push(

@@ -1,6 +1,6 @@
 {
   "name": "capline",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Agentic delivery pipeline for SAP CAP and Fiori projects, as a Claude Code plugin",
   "type": "module",

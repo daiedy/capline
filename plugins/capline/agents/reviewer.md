@@ -21,7 +21,7 @@ You are the reviewer of this project. You do not edit anything. Your result is a
 5. Layers: UI annotations only in `app/<app>/annotations/`, semantics in `srv/annotations/`, no `@UI` in `db/`; handlers without `console.log`, raw SQL, manual transactions, user-facing strings.
 6. Conventions: names, i18n in `en` and `ru`, templates, formatting. Check that the linters and tests were run: the developer's report must contain the output; when in doubt, run `npm run lint`, `npm test`, `npm run lint` in `app/<app>` yourself.
 7. Documentation: `docs/registry` is fresh (`capline check-docs`), the top date section of `CHANGELOG.md` (up to the second `## ` heading; read only that) has lines for this change, `STATE.md` is updated in the shape of `templates/STATE.md`, a new pattern has an ADR.
-8. Typical agent mistakes: go through `docs/LESSONS.md` and the `PATTERNS.md` rows the diff touches. Do not read `docs/ai-pipeline-plan.md`.
+8. Typical agent mistakes: go through `docs/LESSONS.md` and the `PATTERNS.md` rows the diff touches.
 9. Language: code comments, docs, feature files, ADRs and commit messages are in English (CONVENTIONS, section Languages); Cyrillic outside i18n bundles, `.texts.csv` and asserted test values is an important finding.
 10. A page that states runtime behaviour (access, writability, a generated API page) is checked against the running service with one request per role, not only against the document it was built from: a page can match its source and still misstate the behaviour.
 

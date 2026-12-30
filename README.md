@@ -2,7 +2,7 @@
 
 An agentic delivery pipeline for SAP CAP and Fiori projects, packaged as a Claude Code plugin.
 
-**Status: the plugin works from its own folder, sets itself up in a project with `capline init`, and has run on three public CAP projects it was not written for (`docs/extraction/PROOF.md`). Its hooks and commands no longer assume the project it grew in; its prompts still carry choices of that project, and the project itself has not switched to the plugin yet.** The steps are listed below.
+**Status: version 0.1.0, the first one a project runs on. The project the pipeline grew in has switched to the plugin: it keeps its application, its tests and the documents the pipeline maintains, and nothing of the pipeline itself. The plugin sets itself up with `capline init` and has run on three public CAP projects it was not written for (`docs/extraction/PROOF.md`). Its prompts still carry choices of the source project, and the repository is private.** The steps are listed below.
 
 ## What the pipeline does
 
@@ -23,11 +23,11 @@ The pipeline grew inside [daiedy/Test_CAP](https://github.com/daiedy/Test_CAP), 
 |---|---|
 | `.claude-plugin/marketplace.json` | The marketplace with one plugin |
 | `plugins/capline/` | The plugin |
-| `plugins/capline/agents/`, `skills/` | 11 role agents and 13 skills |
+| `plugins/capline/agents/`, `skills/` | 11 role agents and 14 skills |
 | `plugins/capline/hooks/hooks.json` | The hook wiring |
 | `plugins/capline/scripts/` | Hook scripts, their libraries and the tools behind the command |
 | `plugins/capline/bin/` | `capline`, the command line of the pipeline, and `capline-hook`, which starts a hook with Node.js |
-| `plugins/capline/templates/` | Reference files for new code and for the feature documents |
+| `plugins/capline/templates/` | Reference files for new code and for the feature documents. The prompts name them as `templates/<file>` of the project; `capline init` copies them there |
 | `plugins/capline/rules/` | Path rules. A plugin cannot load them; `capline init` copies them into a project |
 | `plugins/capline/project/` | What `capline init` writes into a project beside the rules: the `CLAUDE.md` block, the document skeletons, the MCP servers, the settings |
 | `test/` | The tests of the scripts and hooks |
@@ -57,7 +57,50 @@ In a session with the plugin loaded, the user types `/capline:init`. The skill s
 
 The first run ends with a request to restart Claude Code: the session that wrote the files started without them and without the MCP servers. The second run of `/capline:init` goes on with the reading of the project.
 
-`capline init` writes the path rules, a block in `CLAUDE.md`, the MCP servers, the read denials of the settings, the first `.claude/pipeline.json`, the documents the pipeline maintains and the registry. It never overwrites a file the project wrote or changed: `.claude/capline.lock.json` records what the command wrote, and only a file that is still as recorded is updated by a later run. The gates accept the recorded files while nobody changes them, so the session that sets the project up is not blocked by its own set-up.
+`capline init` writes the path rules, the reference files (`templates/`), a block in `CLAUDE.md`, the MCP servers, the read denials of the settings, the first `.claude/pipeline.json`, the documents the pipeline maintains and the registry. It never overwrites a file the project wrote or changed: `.claude/capline.lock.json` records what the command wrote, and only a file that is still as recorded is updated by a later run. The gates accept the recorded files while nobody changes them, so the session that sets the project up is not blocked by its own set-up.
+
+## Enabling the plugin in a project
+
+Two entries in the project's `.claude/settings.json`, committed, name the marketplace at a tag and turn the plugin on for everyone who works in the project:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "capline": { "source": { "source": "github", "repo": "daiedy/capline", "ref": "capline--v0.1.0" } }
+  },
+  "enabledPlugins": { "capline@capline": true }
+}
+```
+
+The entries do not download the plugin. On each machine, once per clone of the project:
+
+```bash
+claude plugin marketplace add daiedy/capline#capline--v0.1.0
+claude plugin install capline@capline --scope project
+```
+
+- While this repository is private, git on the machine must read it without a prompt: an SSH key for GitHub, or `gh auth login` with `gh auth setup-git`. Claude Code has no token of its own.
+- Measured on Claude Code 2.1.358: the install command writes exactly the `enabledPlugins` entry above; with the marketplace named only in the project's settings and never added on the machine it answers "No marketplace by that name has been added"; a headless session (`claude -p`) loads an installed plugin and installs nothing.
+- A tag is `capline--v<version>`, and the version in `plugin.json` changes with every tag: Claude Code finds an update by comparing versions. A new version in a project: raise `ref`, on each machine `claude plugin marketplace update capline` and `claude plugin update capline@capline`, then `capline init` once and a review of what it rewrote. This route has not been walked yet; the first version after 0.1.0 will show it.
+- A role agent keeps its notes in `.claude/agent-memory/capline-<role>/` of the project (measured on 2.1.358). A project that had agents of the same roles before renames its folders.
+- One session without installing: `claude --plugin-dir <checkout>/plugins/capline`.
+
+In CI a job has no Claude Code: it checks this repository out at the tag the settings name and calls the command by path. With GitHub Actions:
+
+```yaml
+- id: capline
+  run: echo "ref=$(jq -er '.extraKnownMarketplaces.capline.source.ref' .claude/settings.json)" >> "$GITHUB_OUTPUT"
+- uses: actions/checkout@<pinned commit>
+  with:
+    repository: daiedy/capline
+    ref: ${{ steps.capline.outputs.ref }}
+    token: ${{ secrets.CAPLINE_TOKEN }}   # a token that can read the repository, while it is private
+    path: .capline
+    persist-credentials: false
+- run: node .capline/plugins/capline/bin/capline check-docs
+```
+
+`.capline/` goes into the project's `.gitignore` and out of its linters. The workflows of the source project are the worked example.
 
 ## Project configuration
 
@@ -96,12 +139,21 @@ At session start the pipeline also names where the project differs from what its
 ```bash
 npm install
 npm run sample     # fetch the sample project of the tests into .sample/Test_CAP
-npm test           # 199 tests
+npm test           # 199 tests in 19 files
 npm run lint
 npm run format:check
 ```
 
 The tests that need a real application run against a pinned checkout of the source project. No test writes into it. `claude --plugin-dir plugins/capline` loads the plugin into a session without installing it.
+
+Rules for a change here; they were part of the path rules while the pipeline lived in one project:
+
+- A hook test runs the hook from `createSandbox()` of `test/fixtures/hook-sandbox.mjs`: a temp git repository under its real path, with `PIPELINE_ALLOW_PROTECTED` and `PIPELINE_SKIP_GATE` unset. A hook started by hand in a real project writes that project's `.pipeline/`, and the exemption of the session answers instead of the guard.
+- A new or changed hook script passes `node --check` and one run with a test JSON on stdin before `hooks/hooks.json` names it. Feed the JSON with `printf '%s'` or from a file: zsh `echo` turns `\n` into a line break.
+- A matcher or a report reader gets one test per syntax its JSDoc promises and one for the crash path: an exit code without a report is a failure, not an empty result.
+- Prompts, rules and skills carry rules, not stories (ADR-0018). The byte size of each is a ceiling in `test/prompt-budget.json`; it is raised by a decision, with `node tools/prompt-budget.mjs --record`, and the growth is named in `CHANGELOG.md`.
+- A file the plugin gives to a project (`rules/`, `templates/`, `project/`) names nothing of this repository: no `scripts/` path, no test file, no tool of the plugin's own development. A project sees commands (`capline <command>`), hooks by name and decision records by number.
+- A release: the version in `plugin.json`, `marketplace.json` if it changed, `package.json` and its lock; a `CHANGELOG.md` section; the tag `capline--v<version>` on the merge commit.
 
 ## Extraction steps
 
@@ -115,15 +167,16 @@ The tests that need a real application run against a pinned checkout of the sour
 | 6. Adapt the code to life in a plugin | Done, `docs/decisions/ADR-0034-pipeline-as-plugin.md`, with the open points named there |
 | 7. Install command that reads a project and writes its configuration, `CLAUDE.md`, rules, MCP servers and documents | Done, `docs/decisions/ADR-0035-install-command.md`; the reading of an existing project by the architect is written and not yet run on a real one |
 | 8. Proof on other CAP projects | Done, `docs/extraction/PROOF.md` and `docs/decisions/ADR-0036-what-other-projects-showed.md`: three public projects, six checks that fired falsely and eight false statements or silent gaps corrected |
-| 9. Switch the source project to the plugin | Not started |
-| 10. Manuals | Not started |
+| 9. Switch the source project to the plugin | Done on its branch: the project's own copy of the pipeline is removed, the plugin is enabled at the tag `capline--v0.1.0`, its CI calls the command from a checkout of this repository. What the switch showed and changed here is in `CHANGELOG.md`, 0.1.0 |
+| 10. Manuals | Done in the source project: its README section "How the pipeline works", the flow diagram and the two manual pages describe the plugin layout (what lives in the plugin, what in a project). This repository has no manual of its own yet |
 
 ## What is missing
 
 - **A feature run on somebody else's project.** Step 8 ran the set-up, the hooks, the gates and the commands on three public projects, and the set-up skill live on one. A whole `/capline:feature` has run only in the source project.
 - **Java handlers and a UI that is not UI5.** Named at session start, not covered.
 - **The base catalogue.** A set-up project starts with an empty pattern catalogue: the ways of the stack are not shipped yet, only read from the project's own code.
-- **A CI workflow for a project, and team enabling** (`enabledPlugins`, `extraKnownMarketplaces`): named by the install report, not written by it.
+- **A CI workflow for a project, and team enabling** (`enabledPlugins`, `extraKnownMarketplaces`): described above and worked out in the source project, named by the install report, not written by it. The update of a project to a second version has not been walked.
+- **A public repository.** While it is private, every machine and every CI job needs access of its own, and a Dependabot run of a project cannot fetch the plugin without a secret of its own kind.
 - **The choices of the source project inside the prompts.** The agents, skills and rules still say `en` and `ru`, `npm test`, GitHub and JavaScript where the code now reads the configuration (`docs/extraction/AUDIT.md`, group D).
 - **Open points of the plugin runtime**, listed in ADR-0034 and ADR-0035: a `claude --worktree` session, the `SubagentHandback` matcher, Windows, and the directory of claude.ai, which refuses a plugin with a `bin/` folder.
 
